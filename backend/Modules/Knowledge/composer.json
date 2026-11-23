@@ -1,0 +1,30 @@
+{
+    "name": "nwidart/knowledge",
+    "description": "",
+    "authors": [
+        {
+            "name": "Nicolas Widart",
+            "email": "n.widart@gmail.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Knowledge\\": "app/",
+            "Modules\\Knowledge\\Database\\Factories\\": "database/factories/",
+            "Modules\\Knowledge\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Knowledge\\Tests\\": "tests/"
+        }
+    }
+}
