@@ -1,0 +1,11 @@
+{
+    "name": "Knowledge",
+    "alias": "knowledge",
+    "description": "",
+    "keywords": [],
+    "priority": 0,
+    "providers": [
+        "Modules\\Knowledge\\Providers\\KnowledgeServiceProvider"
+    ],
+    "files": []
+}
