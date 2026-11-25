@@ -3,6 +3,8 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
+use Modules\Projects\Enums\EtatComposant;
+use Modules\Projects\Enums\TypeComposant;
 
 return new class extends Migration
 {
@@ -12,8 +14,9 @@ return new class extends Migration
             $table->id();
             $table->foreignId('environnement_id')->constrained('environnements')->cascadeOnDelete();
             $table->string('nom');
-            $table->enum('type', ['BACKEND', 'FRONTEND', 'BASE_DONNEES', 'PIPELINE', 'CONTENEUR', 'AUTRE']);
-            $table->enum('etat', ['UP', 'DEGRADE', 'DOWN', 'INCONNU'])->default('INCONNU');
+            $table->enum('type', array_column(TypeComposant::cases(), 'value'));
+            $table->enum('etat', array_column(EtatComposant::cases(), 'value'))
+                ->default(EtatComposant::INCONNU->value);
             $table->timestamp('derniere_maj')->nullable();
             $table->timestamps();
 
