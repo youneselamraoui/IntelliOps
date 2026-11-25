@@ -10,5 +10,6 @@
     "Analysis": true,
     "Actions": true,
     "Notifications": true,
-    "Audit": true
+    "Audit": true,
+    "Shared": true
 }
