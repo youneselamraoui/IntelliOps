@@ -1,14 +1,9 @@
-
 from collections import Counter
-
 from service.extraction_service import ExtractionService
-
 
 def main():
     service = ExtractionService()
-
     events = service.extract()
-
     print("\n========== INTELLIOPS - AGENT 1 ==========")
     print(f"Nombre de nouveaux événements : {len(events)}")
 
@@ -36,16 +31,27 @@ def main():
 
         if event.details:
             print("\n--- Informations techniques ---")
-
-            # Informations utiles pour les vulnérabilités Trivy
+        
             important_fields = [
+                # Trivy
                 "target",
                 "vulnerability_id",
                 "package",
                 "installed_version",
                 "fixed_version",
+        
+                # SonarQube
+                "client_id",
+                "project_key",
+                "issue_key",
+                "rule",
+                "type",
+                "issue_status",
+                "line",
+                "text_range",
+                "effort",
             ]
-
+        
             for key in important_fields:
                 if key in event.details:
                     print(f"{key} : {event.details[key]}")

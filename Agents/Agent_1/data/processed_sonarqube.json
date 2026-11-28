@@ -1,0 +1,21 @@
+{
+    "clients": {
+        "client_test": {
+            "nabilaitdriss09_test-trivy": {
+                "processed_issues": [
+                    "AaIiV6QEXWQgD9NAXZRo",
+                    "AaIiV6QEXWQgD9NAXZRp",
+                    "AaIiV6OnXWQgD9NAXZRn",
+                    "AaIiV6QFXWQgD9NAXZRq",
+                    "AaIiV6QFXWQgD9NAXZRr",
+                    "AaIiV6QFXWQgD9NAXZRs",
+                    "AaIiV6QGXWQgD9NAXZRt",
+                    "AaIiV6QHXWQgD9NAXZRu",
+                    "AaIiV6QHXWQgD9NAXZRv",
+                    "AaIiV6QHXWQgD9NAXZRw",
+                    "AaIiV6QJXWQgD9NAXZRx"
+                ]
+            }
+        }
+    }
+}

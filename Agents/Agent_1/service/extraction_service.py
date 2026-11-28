@@ -10,6 +10,11 @@ from normalizers.trivy_normalizer import TrivyNormalizer
 from state.pipeline_state import PipelineState
 from state.trivy_state import TrivyState
 from docker_config import get_docker_config
+from collectors.sonarqube_collector import SonarQubeCollector
+from normalizers.sonarqube_normalizer import SonarQubeNormalizer
+from state.sonarqube_state import SonarQubeState
+from config.sonarqube_config import load_sonarqube_clients
+
 class ExtractionService:
 
     def __init__(self):
@@ -23,23 +28,30 @@ class ExtractionService:
         self.trivy_normalizer = TrivyNormalizer()
         self.trivy_state = TrivyState()
         self.docker_config = get_docker_config()
+        # Composants SonarQube
+        self.sonarqube_normalizer = SonarQubeNormalizer()
+        self.sonarqube_state = SonarQubeState()
+        self.sonarqube_clients = load_sonarqube_clients()
 
     def extract(self):
         # Liste commune pour toutes les sources
         events = []
+        
         # Extraction GitLab
         gitlab_events = self.extract_gitlab()
         events.extend(gitlab_events)
+        
         # Extraction Trivy
         trivy_events = self.extract_trivy()
         events.extend(trivy_events)
-        
         file_events = self.extract_trivy_file()
         events.extend(file_events)
-        
         docker_events = self.extract_trivy_docker()
         events.extend(docker_events)
-
+        
+        # Extraction SonarQube
+        events.extend(self.extract_sonarqube())
+        
         return events
 
     def extract_gitlab(self):
@@ -366,22 +378,15 @@ class ExtractionService:
                     )
             
                     # 2. Normaliser le rapport Trivy
-                    image_events = self.trivy_normalizer.normalize(
-                        report,
-                        environment=environment
-                    )
-            
+                    image_events = self.trivy_normalizer.normalize( report, environment=environment)
                     # 3. Ajouter les événements
                     events.extend(image_events)
-            
                     print(
                         f"Successfully scanned image: {image} "
-                        f"({len(image_events)} events)"
-                    )
+                        f"({len(image_events)} events)"  )
                     
                     self.trivy_state.mark_registry_image_as_processed(
-                        client_id, project_id, image, digest
-                    )
+                        client_id, project_id, image, digest  )
             
                 except (RuntimeError, ValueError, OSError) as error:
                     print(f"Unable to scan Registry image {image}: {error}")
@@ -394,17 +399,12 @@ class ExtractionService:
     def extract_trivy_dockerhub(self):
 
         environment = os.getenv("TRIVY_ENVIRONMENT", "unknown")
-    
         client_id = self.docker_config["client_id"]
-    
         namespace = self.docker_config["dockerhub_namespace"]
         repository = self.docker_config["dockerhub_repository"]
-    
         # Identifier le repository pour le suivi des scans
         project_id = f"{namespace}/{repository}"
-    
         events = []
-    
         try:
             # 1. Découvrir les images Docker Hub
             dockerhub_collector = DockerHubCollector(
@@ -415,7 +415,6 @@ class ExtractionService:
             )
     
             images = dockerhub_collector.discover_images_with_details()
-    
             print(f"Found {len(images)} images in Docker Hub")
     
             # 2. Scanner chaque image découverte
@@ -471,3 +470,93 @@ class ExtractionService:
             print(f"Unable to discover Docker Hub images: {error}")
     
         return events
+    
+    
+    # Sonarqube
+    
+    def extract_sonarqube(self):
+    
+        events = []
+    
+        # Parcourir les clients configurés
+        for client_config in self.sonarqube_clients:
+    
+            client_id = client_config["client_id"]
+            # Créer le Collector correspondant au client
+            collector = SonarQubeCollector(client_config)
+    
+            # Vérifier la connexion au serveur SonarQube
+            try:
+                collector.test_connection()
+    
+            except (requests.exceptions.RequestException, ValueError) as error:
+                print(
+                    f"Unable to connect to SonarQube client "
+                    f"{client_id}: {error}" )
+                continue
+    
+            # Parcourir les projets de ce client
+            for project_key in client_config["projects"]:
+    
+                try:
+                    # 1. Récupérer les issues du projet
+                    project_data = collector.collect_project(project_key)
+                    issues = project_data["issues"]
+    
+                    # 2. Filtrer les issues déjà traitées
+                    new_issues = []
+    
+                    for issue in issues:
+                        issue_key = issue.get("key")
+    
+                        if not issue_key:
+                            print("Skipping SonarQube issue without key")
+                            continue
+    
+                        if self.sonarqube_state.is_processed(
+                            client_id,
+                            project_key,
+                            issue_key
+                        ):
+                            continue
+    
+                        new_issues.append(issue)
+    
+                    # 3. Normaliser les nouvelles issues
+                    normalized_events = self.sonarqube_normalizer.normalize_all(
+                        issues=new_issues,
+                        client_id=client_id,
+                        project_key=project_key,
+                        environment=client_config.get(
+                            "environment",
+                            "unknown"
+                        )
+                    )
+    
+                    # 4. Ajouter les événements à la liste commune
+                    events.extend(normalized_events)
+    
+                    # 5. Enregistrer les issues traitées
+                    for issue in new_issues:
+                        self.sonarqube_state.mark_as_processed(
+                            client_id,
+                            project_key,
+                            issue["key"]
+                        )
+    
+                    print(
+                        f"SonarQube client={client_id}, "
+                        f"project={project_key}: "
+                        f"{len(issues)} issues retrieved, "
+                        f"{len(normalized_events)} new events"
+                    )
+    
+                except ( requests.exceptions.RequestException, ValueError, KeyError ) as error:
+    
+                    print( f"Unable to process SonarQube project "
+                           f"{project_key} for client {client_id}: {error}" )
+    
+                    continue
+    
+        return events
+    
