@@ -1,0 +1,25 @@
+.app-page-nav {
+  padding: 18px 48px 0;
+}
+
+.app-page-nav a {
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-page-nav a:hover {
+  text-decoration: underline;
+}
+
+.app-page-nav a:focus-visible {
+  outline: 3px solid rgba(15, 118, 110, 0.3);
+  outline-offset: 3px;
+}
+
+@media (max-width: 580px) {
+  .app-page-nav {
+    padding: 16px 20px 0;
+  }
+}
