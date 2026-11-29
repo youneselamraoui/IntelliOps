@@ -1,8 +1,8 @@
 import "./Button.css";
 
-function Button({ children, variant = "primary" }) {
+function Button({ children, variant = "primary", ...props }) {
   return (
-    <button className={`btn btn-${variant}`}>
+    <button className={`btn btn-${variant}`} {...props}>
       {children}
     </button>
   );

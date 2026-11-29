@@ -1,7 +1,7 @@
-import Incidents from "./pages/Incidents/Incidents";
+import Login from "./pages/auth/Login/Login";
 
 function App() {
-  return <Incidents />;
+  return <Login />;
 }
 
 export default App;
