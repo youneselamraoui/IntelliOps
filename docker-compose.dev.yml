@@ -49,5 +49,31 @@ services:
     depends_on:
       - backend
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: intelliops_keycloak
+    restart: on-failure
+    command: start-dev --import-realm
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://database:5432/${DB_DATABASE}
+      KC_DB_SCHEMA: keycloak
+      KC_DB_USERNAME: ${DB_USERNAME}
+      KC_DB_PASSWORD: ${DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./infrastructure/keycloak/realms:/opt/keycloak/data/import:ro
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - reseau_app    
+
 volumes:
   db_data:

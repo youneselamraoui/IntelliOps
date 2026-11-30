@@ -21,7 +21,7 @@ services:
         VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:?VITE_KEYCLOAK_URL manquant dans .env.staging}
     restart: on-failure
     ports:
-      - "8080:80"
+      - "${MONITORING_BIND_IP:-127.0.0.1}:8080:80"
     depends_on:
       - backend
 
@@ -40,7 +40,7 @@ services:
       KC_DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant dans .env.staging}
     ports:
       # Pour limiter : "IP_VMNET:8082:8080" (ufw ne filtre pas les ports Docker)
-      - "8082:8080"
+      - "${MONITORING_BIND_IP:-127.0.0.1}:8082:8080"
     networks:
       - reseau_app
 
@@ -65,7 +65,7 @@ services:
     environment:
       SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
     ports:
-      - "9000:9000"
+      - "${MONITORING_BIND_IP:-127.0.0.1}:9000:9000"
     volumes:
       - sonarqube_data:/opt/sonarqube/data
       - sonarqube_extensions:/opt/sonarqube/extensions
