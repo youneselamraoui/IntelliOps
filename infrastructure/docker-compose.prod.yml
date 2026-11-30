@@ -17,7 +17,7 @@ services:
         VITE_KEYCLOAK_URL: ${VITE_KEYCLOAK_URL:?VITE_KEYCLOAK_URL manquant dans .env.prod}
     restart: always
     ports:
-      - "80:80"
+      - "${MONITORING_BIND_IP:-127.0.0.1}:80:80"
     depends_on:
       - backend
 
