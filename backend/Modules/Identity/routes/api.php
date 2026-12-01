@@ -1,8 +1,18 @@
 <?php
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Modules\Identity\Http\Controllers\IdentityController;
 
-Route::middleware(['auth:sanctum'])->prefix('v1')->group(function () {
-    Route::apiResource('identities', IdentityController::class)->names('identity');
+Route::middleware('keycloak')->prefix('v1')->group(function () {
+    Route::get('/moi', function (Request $request) {
+        $utilisateur = $request->user();
+
+        return response()->json([
+            'id' => $utilisateur->id,
+            'nom' => $utilisateur->nom,
+            'email' => $utilisateur->email,
+            'keycloak_id' => $utilisateur->keycloak_id,
+            'actif' => $utilisateur->actif,
+        ]);
+    });
 });

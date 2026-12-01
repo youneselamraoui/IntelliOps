@@ -34,5 +34,10 @@ return [
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
     ],
+    'keycloak' => [
+    'url' => env('KEYCLOAK_URL', 'http://localhost:8080'),
+    'realm' => env('KEYCLOAK_REALM', 'intelliops'),
+    'client_id' => env('KEYCLOAK_CLIENT_ID', 'intelliops-frontend'),
+],
 
 ];
