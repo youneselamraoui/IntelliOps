@@ -1,0 +1,17 @@
+{
+  "clients": [
+    
+    {
+      "client_id": "client_2",
+      "name": "My Windows Machine",
+      "url": "http://192.168.11.122:9090",
+      "platform": "windows",
+      "auth": {
+        "enabled": false,
+        "username": "",
+        "password": "",
+        "token": ""
+      }
+    }
+  ]
+}

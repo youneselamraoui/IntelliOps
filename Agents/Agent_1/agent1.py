@@ -5,7 +5,7 @@ def main():
     service = ExtractionService()
     events = service.extract()
     print("\n========== INTELLIOPS - AGENT 1 ==========")
-    print(f"Nombre de nouveaux événements : {len(events)}")
+    print(f"Nombre d'événements détectés : {len(events)}")
 
     if not events:
         print("\nAucun nouvel événement détecté.")
@@ -50,6 +50,20 @@ def main():
                 "line",
                 "text_range",
                 "effort",
+                
+                # Prometheus
+                "platform",
+                "query_name",
+                "category",
+                "promql",
+                "metric_labels",
+                "instance",
+                "metric_value",
+                "unit",
+                "threshold",
+                "operator",
+                "result_type",
+                "collected_at",
             ]
         
             for key in important_fields:
