@@ -1,425 +1,563 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  Activity,
-  ArrowDown,
-  ArrowUpRight,
-  Check,
-  ClipboardCheck,
-  Eye,
-  LogIn,
-  Network,
-  Search,
-  ShieldCheck,
-  UserPlus,
-  X,
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { LogIn, UserPlus, X } from "lucide-react";
 import "./Accueil.css";
 
-const tools = [
-  "Docker",
-  "Kubernetes",
-  "Prometheus",
-  "Jenkins",
-  "Trivy",
-  "OWASP ZAP",
-  "Teams",
+const logs = [
+  "WARN api latency 2.4s",
+  "ERROR db connection timeout",
+  "Jenkins build #412 failed",
+  "Trivy: CVE detected (HIGH)",
+  "pod api-7f9 restarted",
+  "INFO healthcheck ok",
+  "HTTP 502 /orders",
+  "CPU 91% node-2",
+  "SonarQube quality gate failed",
+  "token=[SECRET] masked",
+  "OOMKilled container=worker",
+  "retry 3/3 upstream",
+  "disk usage 84%",
+  "ZAP alert: missing header",
+  "INFO healthcheck ok",
+  "WARN pool exhausted",
 ];
 
-const steps = [
-  {
-    number: "ÉTAPE 01 — RASSEMBLER",
-    title: "Centraliser les signaux",
-    description:
-      "Les événements sont regroupés et enrichis. Les équipes voient l’essentiel plutôt qu’une succession d’alertes déconnectées.",
-    icon: Network,
-  },
-  {
-    number: "ÉTAPE 02 — ÉCLAIRER",
-    title: "Comprendre avant d’agir",
-    description:
-      "Une piste de cause, une proposition et les éléments qui la justifient. L’information reste compréhensible et vérifiable.",
-    icon: Search,
-  },
-  {
-    number: "ÉTAPE 03 — DÉCIDER",
-    title: "Décider en toute maîtrise",
-    description:
-      "Les actions sensibles attendent une validation. Les règles de l’équipe déterminent les permissions et les escalades.",
-    icon: ShieldCheck,
-  },
+const commonSteps = [
+  ["col", "Collecte", "Le signal arrive d'un outil de votre chaîne. Une empreinte évite de l'enregistrer deux fois."],
+  ["nor", "Normalisation", "Les secrets sont masqués et l'événement passe dans un format commun."],
+  ["fil", "Filtrage", "Les doublons et les événements non pertinents sont écartés."],
 ];
 
-const risks = [
-  ["Critique", "Admin uniquement", "15 minutes", "Teams · SMS · e-mail"],
-  ["Élevé", "Ingénieur Ops ou plus", "30 minutes", "Teams · e-mail"],
-  ["Moyen", "Membre habilité", "2 heures", "E-mail"],
-  ["Faible", "Selon règle d’équipe", "—", "Dashboard"],
+const finalSteps = [
+  ["inc", "Incident", "L'analyse crée un incident, ou complète celui qui est déjà ouvert."],
+  ["not", "Notification", "Les bonnes personnes sont prévenues selon la criticité."],
 ];
 
-const permissions = [
-  {
-    id: "logs",
-    title: "Lire logs et métriques",
-    detail: "Lecture seule",
-    enabled: true,
+const cases = {
+  rule: {
+    title: "Un cas que les règles connaissent",
+    steps: [
+      ...commonSteps,
+      ["reg", "Règles", "Une règle suffit pour classer l'événement. Le LLM n'est pas appelé."],
+      ...finalSteps,
+    ],
   },
-  {
-    id: "tests",
-    title: "Relancer un test connu",
-    detail: "Environnement de développement",
-    enabled: true,
+  llm: {
+    title: "Un cas que les règles ne couvrent pas",
+    steps: [
+      ...commonSteps,
+      ["reg", "Règles", "Aucune règle ne suffit. Les événements liés sont rapprochés."],
+      ["rag", "Recherche RAG", "Le système cherche des runbooks et des incidents passés proches."],
+      ["llm", "LLM", "Le modèle propose une cause probable et indique sa confiance. La réponse est vérifiée."],
+      ...finalSteps,
+    ],
   },
-  {
-    id: "pods",
-    title: "Redémarrer un pod",
-    detail: "Test uniquement · validation requise",
-    enabled: false,
+  down: {
+    title: "Quand l'IA ne répond pas de façon fiable",
+    steps: [
+      ...commonSteps,
+      ["reg", "Règles", "Aucune règle précise ne suffit. Une analyse approfondie est demandée."],
+      ["rag", "Recherche RAG", "Le contexte documentaire est préparé."],
+      ["llm", "LLM", "Réponse absente, invalide ou trop peu sûre."],
+      ["deg", "Mode dégradé", "Une règle par défaut prend le relais et le résultat est marqué à vérifier."],
+      ...finalSteps,
+    ],
   },
+};
+
+const stepData = {
+  col: "source : DOCKER\nbrut   : ERROR backend OOMKilled restarts=14\nempreinte : nouvelle",
+  nor: '{ "source": "DOCKER",\n  "component": "backend",\n  "severity": "HIGH" }',
+  fil: "doublon : non\névénement pertinent : oui",
+  rag: "recherche : backend, OOMKilled\nextrait trouvé : procédure « limite mémoire »",
+  llm: "format attendu : JSON\ncontrôle : format et seuil de confiance",
+  deg: "méthode : règle par défaut\nrésultat : à vérifier",
+  inc: "statut : OUVERT\ncomposant : backend\ncriticité : HIGH",
+  not: "canaux : tableau de bord, Teams, e-mail",
+};
+
+const auditEntries = [
+  "Source configurée",
+  "Validation refusée à un technicien",
+  "Action approuvée",
+  "Action exécutée",
 ];
+
+const defaultVerdict = "Simulation uniquement : maintenez pour confirmer l’approbation.";
+
+function fnv1a32(value) {
+  let result = 2166136261;
+  for (const byte of new TextEncoder().encode(value)) {
+    result ^= byte;
+    result = Math.imul(result, 16777619);
+  }
+  return (result >>> 0).toString(16).padStart(8, "0");
+}
+
+function verifyAuditChain(entries) {
+  let previous = "00000000";
+  return entries.every((entry) => {
+    const matches = entry.previous === previous && entry.hash === fnv1a32(entry.previous + entry.text);
+    previous = entry.hash;
+    return matches;
+  });
+}
 
 function Accueil() {
   const authDialogRef = useRef(null);
-  const [isAuthDialogOpen, setIsAuthDialogOpen] = useState(false);
-  const [selectedAuthChoice, setSelectedAuthChoice] = useState("");
-  const [enabledPermissions, setEnabledPermissions] = useState(
-    () => Object.fromEntries(permissions.map(({ id, enabled }) => [id, enabled])),
-  );
+  const holdRef = useRef(null);
+  const holdFrameRef = useRef(null);
+  const lensFrameRef = useRef(null);
+  const runRef = useRef(0);
+  const introRef = useRef(true);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMessage, setAuthMessage] = useState("");
+  const [lens, setLens] = useState(() => {
+    const end = window.innerWidth < 560 ? 82 : 62;
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches ? end : 8;
+  });
+  const [scenario, setScenario] = useState("llm");
+  const [scenarioStep, setScenarioStep] = useState(-1);
+  const [scenarioRunning, setScenarioRunning] = useState(false);
+  const [scenarioStarted, setScenarioStarted] = useState(false);
+  const [role, setRole] = useState("app");
+  const [verdict, setVerdict] = useState(defaultVerdict);
+  const [decision, setDecision] = useState("pending");
+  const [auditStatus, setAuditStatus] = useState("idle");
+
+  const noiseRows = useMemo(() => {
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    return Array.from({ length: 13 }, (_, rowIndex) => ({
+      marginLeft: -Math.round(random() * 110),
+      tokens: Array.from({ length: 10 }, (_, tokenIndex) => {
+        const index = rowIndex * 10 + tokenIndex;
+        const token = {
+          text: logs[(index * 5 + rowIndex) % logs.length],
+          className: "",
+          rotate: random() * 3 - 1.5,
+          x: random() * 8 - 4,
+          y: random() * 4 - 2,
+          duration: 1.8 + random() * 2.5,
+        };
+        if (index % 7 === 2) token.className = "v";
+        if (index % 9 === 4) token.className = "t";
+        return token;
+      }),
+    }));
+  }, []);
+
+  const auditChain = useMemo(() => {
+    let previous = "00000000";
+    return auditEntries.map((text) => {
+      const entry = { text, previous, hash: fnv1a32(previous + text) };
+      previous = entry.hash;
+      return entry;
+    });
+  }, []);
 
   useEffect(() => {
     const dialog = authDialogRef.current;
     if (!dialog) return;
+    if (authOpen && !dialog.open) dialog.showModal();
+    if (!authOpen && dialog.open) dialog.close();
+  }, [authOpen]);
 
-    if (isAuthDialogOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!isAuthDialogOpen && dialog.open) {
-      dialog.close();
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const end = window.innerWidth < 560 ? 82 : 62;
+    let startTime;
+
+    function sweep(time) {
+      if (!introRef.current) return;
+      startTime ??= time;
+      const progress = Math.min((time - startTime) / 2200, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setLens(8 + (end - 8) * eased);
+      if (progress < 1) lensFrameRef.current = window.requestAnimationFrame(sweep);
     }
-  }, [isAuthDialogOpen]);
 
-  function togglePermission(id) {
-    setEnabledPermissions((current) => ({
-      ...current,
-      [id]: !current[id],
-    }));
+    lensFrameRef.current = window.requestAnimationFrame(sweep);
+    return () => window.cancelAnimationFrame(lensFrameRef.current);
+  }, []);
+
+  useEffect(() => () => {
+    runRef.current += 1;
+    window.cancelAnimationFrame(holdFrameRef.current);
+    window.cancelAnimationFrame(lensFrameRef.current);
+  }, []);
+
+  const selectedCase = cases[scenario];
+  const activeStep = selectedCase.steps[scenarioStep];
+  const stepDataFor = (id) => {
+    if (id === "reg") {
+      return scenario === "rule"
+        ? "règle trouvée : oui\nméthode : REGLE"
+        : "règle suffisante : non\nsuite : analyse approfondie";
+    }
+    if (id === "llm" && scenario === "down") {
+      return "réponse : invalide\nsuite : mode dégradé";
+    }
+    return stepData[id];
+  };
+
+  function openAuth(event) {
+    event?.preventDefault();
+    setAuthMessage("");
+    setAuthOpen(true);
   }
 
-  function openAuthDialog() {
-    setSelectedAuthChoice("");
-    setIsAuthDialogOpen(true);
+  function stopLensIntro() {
+    introRef.current = false;
+    window.cancelAnimationFrame(lensFrameRef.current);
   }
 
-  function selectAuthChoice(choice) {
-    setSelectedAuthChoice(choice);
+  async function playScenario(nextScenario = scenario) {
+    const currentRun = runRef.current + 1;
+    runRef.current = currentRun;
+    setScenario(nextScenario);
+    setScenarioStep(-1);
+    setScenarioStarted(true);
+    setScenarioRunning(true);
+
+    for (let index = 0; index < cases[nextScenario].steps.length; index += 1) {
+      if (runRef.current !== currentRun) return;
+      setScenarioStep(index);
+      await new Promise((resolve) => window.setTimeout(resolve, 1700));
+    }
+
+    if (runRef.current === currentRun) setScenarioRunning(false);
   }
+
+  function chooseScenario(nextScenario) {
+    playScenario(nextScenario);
+  }
+
+  function startHold(event) {
+    if (event.type === "pointerdown" && event.button !== 0) return;
+    if (decision !== "pending" || holdFrameRef.current !== null) return;
+    if (event.type === "pointerdown") {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    }
+    if (role === "tech") {
+      setVerdict("Simulation refusée : le rôle Technicien ne peut pas approuver. Aucun événement n’a été enregistré.");
+      return;
+    }
+
+    let startTime;
+    function updateProgress(time) {
+      startTime ??= time;
+      const progress = Math.min((time - startTime) / 1400, 1);
+      holdRef.current?.style.setProperty("--k", progress);
+      if (progress < 1) {
+        holdFrameRef.current = window.requestAnimationFrame(updateProgress);
+        return;
+      }
+      holdFrameRef.current = null;
+      setDecision("approved");
+      setVerdict("Approbation simulée. Aucune action n’a été exécutée ni enregistrée.");
+    }
+
+    holdFrameRef.current = window.requestAnimationFrame(updateProgress);
+  }
+
+  function stopHold() {
+    if (holdFrameRef.current === null) return;
+    window.cancelAnimationFrame(holdFrameRef.current);
+    holdFrameRef.current = null;
+    holdRef.current?.style.setProperty("--k", 0);
+  }
+
+  function resetDecision() {
+    stopHold();
+    setDecision("pending");
+    setVerdict(defaultVerdict);
+    holdRef.current?.style.setProperty("--k", 0);
+  }
+
+  function refuseAction() {
+    if (decision !== "pending") {
+      resetDecision();
+      return;
+    }
+    stopHold();
+    if (role === "tech") {
+      setVerdict("Simulation refusée : le rôle Technicien ne peut pas rejeter cette action. Aucun événement n’a été enregistré.");
+      return;
+    }
+    setDecision("refused");
+    setVerdict("Refus simulé. Aucune action n’a été exécutée ni enregistrée.");
+  }
+
+  const decisionText = decision === "approved"
+    ? "Approbation simulée"
+    : decision === "refused"
+      ? "Refus simulé"
+      : "Maintenir pour simuler";
 
   return (
-    <div className="home-page">
-      <div className="home-shell">
-        <header className="home-header">
-          <a className="home-brand" href="#accueil" aria-label="IntelliOps, accueil">
-            <span className="home-symbol" aria-hidden="true">
-              <Activity size={21} strokeWidth={2.5} />
-            </span>
-            IntelliOps
-          </a>
-          <nav className="home-nav" aria-label="Navigation principale">
-            <a href="#approche">Comment ça fonctionne</a>
-            <a href="#risques">Gestion des risques</a>
-            <a href="#controle">Gouvernance</a>
-            <a href="/incidents">Incidents</a>
-          </nav>
-          <button className="home-header-cta" type="button" onClick={openAuthDialog}>
-            Découvrir la plateforme <ArrowUpRight size={16} />
-          </button>
-        </header>
+    <div className={`home-page${authOpen ? " modal-open" : ""}`}>
+      <header className="wrap">
+        <a className="brand" href="#" aria-label="IntelliOps, accueil">
+          <img src="/favicon.svg" alt="" aria-hidden="true" />
+          IntelliOps
+        </a>
+        <nav aria-label="Navigation principale">
+          <a href="#parcours">Le parcours</a>
+          <a href="#controle">La décision humaine</a>
+          <a href="#audit">La traçabilité</a>
+        </nav>
+        <button className="btn solid" type="button" onClick={openAuth}>Découvrir la plateforme</button>
+      </header>
 
-        <main id="accueil">
-          <section className="home-hero">
-            <div className="home-hero-copy">
-              <div className="home-overline">
-                <span aria-hidden="true" />
-                Pilotez vos opérations avec clarté
-              </div>
-              <h1>
-                Vos incidents.
-                <br />
-                Une <span className="home-accent">vue claire.</span>
-              </h1>
-              <p className="home-intro">
-                Vos outils détectent les anomalies. IntelliOps rassemble les
-                signaux, met les incidents en contexte et vous aide à décider quoi
-                faire — sans retirer le contrôle à votre équipe.
-              </p>
-              <div className="home-actions">
-                <button
-                  className="home-button home-button-primary"
-                  type="button"
-                  onClick={openAuthDialog}
-                >
-                  Découvrir IntelliOps <ArrowUpRight size={17} />
-                </button>
-                <a className="home-button home-button-link" href="#approche">
-                  Voir comment ça marche <ArrowDown size={16} />
-                </a>
-              </div>
-              <p className="home-note">
-                Contexte partagé · Décisions maîtrisées · Actions traçables
-              </p>
+      <main>
+        <div className="hero wrap">
+          <div className="hero-top hero-integrated">
+            <div className="hero-heading">
+              <div className="hero-eyebrow"><span className="eyebrow-dot" /> INTELLIOPS <span className="eyebrow-divider">/</span> DÉMONSTRATION INTERACTIVE</div>
+              <h1>Du bruit<br /><span>au signal.</span></h1>
+              <div className="hero-caption"><span className="caption-line" /><span>Détecter. Comprendre. Décider.</span></div>
             </div>
-
-            <div
-              className="home-hero-art"
-              role="img"
-              aria-label="Illustration de signaux opérationnels corrélés"
-            >
-              <div className="home-art-label">Une vue, tous les signaux</div>
-              <div className="home-orbit" aria-hidden="true">
-                <div className="home-core">
-                  <Activity size={52} strokeWidth={2.4} />
-                </div>
+            <div className="hero-side hero-description">
+              <div className="hero-side-label"><span>UNE VISION PLUS CLAIRE</span><span className="hero-side-index">01 — 03</span></div>
+              <p>Les chaînes DevSecOps produisent des logs, des alertes et des rapports. Cette démonstration montre comment IntelliOps peut les rapprocher pour éclairer un incident. <strong>Les actions sensibles restent soumises à une validation humaine.</strong></p>
+              <div className="actions">
+                <button className="btn solid" type="button" onClick={openAuth}>Commencer</button>
+                <a className="btn" href="#parcours">Voir le parcours</a>
               </div>
-              <div className="home-node home-node-one">
-                <b><i />Prometheus</b>
-                <small>Signal · métriques</small>
-              </div>
-              <div className="home-node home-node-two">
-                <b><i />Trivy</b>
-                <small>Signal · sécurité</small>
-              </div>
-              <div className="home-node home-node-three">
-                <b><i />Docker</b>
-                <small>Signal · conteneurs</small>
-              </div>
-              <div className="home-node home-node-four">
-                <b><i />Jenkins</b>
-                <small>Signal · pipeline</small>
-              </div>
-              <div className="home-art-foot">
-                <span>Collecte &amp; corrélation</span>
-                <span><i /> Système illustratif</span>
-              </div>
-            </div>
-          </section>
-
-          <div className="home-tools-band">
-            <span className="home-tools-label">Connectez votre environnement</span>
-            <div className="home-tool-list">
-              {tools.map((tool) => <span key={tool}>{tool}</span>)}
             </div>
           </div>
 
-          <section className="home-story" id="approche">
-            <div className="home-story-intro">
-              <div>
-                <span className="home-kicker">L’approche IntelliOps</span>
-                <h2>De l’incident à la décision.</h2>
-              </div>
-              <p>
-                IntelliOps transforme les alertes dispersées en une vue cohérente :
-                comprendre le contexte, évaluer la priorité et décider de la réponse,
-                dans un flux de travail maîtrisé.
-              </p>
-            </div>
-            <div className="home-steps">
-              {steps.map(({ number, title, description, icon: Icon }) => (
-                <article className="home-step" key={number}>
-                  <span className="home-step-number">{number}</span>
-                  <h3>{title}</h3>
-                  <p>{description}</p>
-                  <span className="home-step-mark" aria-hidden="true">
-                    <Icon size={21} />
-                  </span>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          <section className="home-context">
-            <div className="home-visual">
-              <div className="home-terminal">
-                <div className="home-terminal-top">
-                  <span>INCIDENT · #OPS-284</span>
-                  <span>CONTEXTE</span>
-                </div>
-                <div className="home-terminal-line home-terminal-warn">
-                  <span className="home-bullet" />
-                  <div><b>Service API instable</b><small>Production · 5 signaux corrélés</small></div>
-                </div>
-                <div className="home-terminal-line">
-                  <span className="home-bullet" />
-                  <div><b>Cause probable identifiée</b><small>Hausse de latence sur la dépendance DB</small></div>
-                </div>
-                <div className="home-terminal-line">
-                  <span className="home-bullet" />
-                  <div><b>Action proposée</b><small>Diagnostic complémentaire · sans exécution</small></div>
-                </div>
-              </div>
-              <span className="home-big-number" aria-hidden="true">01</span>
-            </div>
-            <div className="home-context-copy">
-              <div className="home-overline"><span />Le contexte avant l’action</div>
-              <h2>Comprendre ce qui se cache derrière l’alerte.</h2>
-              <p>
-                Un incident ne devrait pas vous obliger à ouvrir cinq outils et à
-                reconstituer l’histoire à la main. IntelliOps rapproche les
-                informations pour donner à votre équipe un point de départ plus utile.
-              </p>
-              <div className="home-quote">
-                L’assistant propose. Votre équipe décide. Le système trace.
-              </div>
-            </div>
-          </section>
-
-          <section className="home-risk-section" id="risques">
-            <div className="home-risk-head">
-              <h2>Un contrôle proportionné à la criticité.</h2>
-              <p>
-                Des règles d’approbation configurables, adaptées à la sensibilité des
-                actions et aux responsabilités de votre équipe.
-              </p>
-            </div>
-            <div className="home-risk-labels" aria-hidden="true">
-              <span>Niveau</span><span>Autorisation</span><span>Escalade</span><span>Notification</span>
-            </div>
-            <div className="home-risk-rows">
-              {risks.map(([level, authorization, escalation, notification]) => (
-                <div className="home-risk-row" key={level}>
-                  <span className={`home-level home-level-${level.toLowerCase()}`}>
-                    <i />{level}
-                  </span>
-                  <span>{authorization}</span>
-                  <span>{escalation}</span>
-                  <span>{notification}</span>
+          <div className="stage" id="stage" style={{ "--p": `${lens}%` }}>
+            <div className="noise" aria-hidden="true">
+              {noiseRows.map((row, rowIndex) => (
+                <div className="row" key={rowIndex} style={{ marginLeft: `${row.marginLeft}px` }}>
+                  {row.tokens.map((token, tokenIndex) => (
+                    <span
+                      className={token.className}
+                      key={tokenIndex}
+                      style={{
+                        rotate: `${token.rotate}deg`,
+                        "--x": `${token.x}px`,
+                        "--y": `${token.y}px`,
+                        "--d": `${token.duration}s`,
+                      }}
+                    >
+                      {token.text}
+                    </span>
+                  ))}
                 </div>
               ))}
             </div>
-          </section>
-
-          <section className="home-control-section" id="controle">
-            <div className="home-control-header">
-              <div>
-                <div className="home-overline"><span />Gouvernance intégrée</div>
-                <h2>Définir le périmètre de confiance.</h2>
-              </div>
-              <p>
-                Permissions explicites, périmètres définis, journal d’activité.
-                L’autonomie des agents se construit selon les règles que vous
-                choisissez, pas par défaut.
-              </p>
-            </div>
-            <div className="home-control-grid">
-              <div className="home-permission">
-                <div className="home-permission-head">
-                  <h3>Permissions de démonstration</h3>
-                  <span className="home-demo-tag">CONFIGURATION</span>
+            <div className="signal">
+              <div className="signal-in">
+                <div className="sig-title">Un incident.<br />Toute son histoire.</div>
+                <div className="sig-flow">
+                  <div><b>Service API instable en production</b><small>5 événements reliés, doublons écartés</small></div>
+                  <div><b>Cause probable : latence de la base de données</b><small>Score de confiance et sources consultables</small></div>
+                  <div><b>Action proposée : redémarrer le pod</b><small>En attente d'un approbateur</small></div>
                 </div>
-                {permissions.map(({ id, title, detail }) => {
-                  const enabled = enabledPermissions[id];
+              </div>
+            </div>
+            <span className="stage-tag l">Avec IntelliOps</span>
+            <span className="stage-tag r">Flux brut</span>
+            <div className="handle" aria-hidden="true"><div className="knob">⇆</div></div>
+            <input
+              id="lens"
+              type="range"
+              min="4"
+              max="96"
+              value={lens}
+              onPointerDown={stopLensIntro}
+              onChange={(event) => {
+                stopLensIntro();
+                setLens(Number(event.target.value));
+              }}
+              aria-label="Comparer le flux brut et la vue IntelliOps"
+            />
+          </div>
+          <p className="hint">Explorez la comparaison : du flux d'événements bruts à une lecture contextualisée. Données fictives.</p>
+        </div>
+
+        <section className="block wrap" id="parcours">
+          <div className="head">
+            <h2>Le parcours d'un signal.</h2>
+            <p>Les règles sont évaluées avant l’analyse assistée. Ces scénarios utilisent des données statiques : aucun événement n’est transmis et aucun modèle n’est appelé.</p>
+          </div>
+          <div className="panel">
+            <div className="light">
+              <div className="tabs" role="group" aria-label="Choisir un cas">
+                <button className="tab" type="button" aria-pressed={scenario === "rule"} onClick={() => chooseScenario("rule")}>Cas connu</button>
+                <button className="tab" type="button" aria-pressed={scenario === "llm"} onClick={() => chooseScenario("llm")}>Cas nouveau</button>
+                <button className="tab" type="button" aria-pressed={scenario === "down"} onClick={() => chooseScenario("down")}>IA indisponible</button>
+              </div>
+              <ol className="flow" id="track">
+                {selectedCase.steps.map(([id, name], index) => (
+                  <li className={index < scenarioStep ? "on" : index === scenarioStep ? "now" : ""} key={`${id}-${index}`}>
+                    <b>{name}</b>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="dark">
+              <div aria-live="polite">
+                <p className="step-count">{scenarioStep < 0 ? "Prêt à partir" : `Étape ${scenarioStep + 1} sur ${selectedCase.steps.length}`}</p>
+                <h3 id="stTitle">{activeStep ? activeStep[1] : selectedCase.title}</h3>
+                <p id="stText">{activeStep ? activeStep[2] : "Lancez le signal pour voir chaque étape de son analyse."}</p>
+              </div>
+              <pre className="data" id="stData">{activeStep ? stepDataFor(activeStep[0]) : "En attente d'un événement."}</pre>
+              <button className="btn solid" id="play" type="button" onClick={() => playScenario()}>
+                {scenarioRunning ? "Signal en route" : scenarioStarted ? "Rejouer le signal" : "Lancer le signal"}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="block wrap" id="controle">
+          <div className="head">
+            <h2>La décision reste humaine.</h2>
+            <p>Selon la politique configurée, un seuil de risque peut imposer une approbation. Cette démonstration locale n’exécute aucune commande et ne persiste aucune décision.</p>
+          </div>
+          <div className="panel">
+            <div className="light">
+              <p className="panel-title">Quatre niveaux d'action</p>
+              <ul className="flow levels">
+                <li className="on"><b>Info</b><small>Affichée dans le tableau de bord, sans notification.</small></li>
+                <li className="on"><b>Recommandation</b><small>Proposée à l'équipe. Rien n'est exécuté.</small></li>
+                <li className="on"><b>Automatique</b><small>Exécutée, ou seulement simulée en mode simulation.</small></li>
+                <li className="now"><b>À valider</b><small>En attente d'une personne autorisée. Sans réponse dans le délai, la demande est escaladée.</small></li>
+              </ul>
+            </div>
+            <div className="dark">
+              <div className="req">
+                <h3>Exemple d’action à approuver.</h3>
+                <dl>
+                  <dt>Action</dt><dd>Redémarrer le pod de l'API</dd>
+                  <dt>Origine</dt><dd>Proposition du LLM</dd>
+                  <dt>Risque</dt><dd>Au-dessus du seuil</dd>
+                </dl>
+                <div className="roles" role="group" aria-label="Votre rôle">
+                  <span>Votre rôle</span>
+                  <button type="button" aria-pressed={role === "tech"} onClick={() => { setRole("tech"); resetDecision(); }}>Technicien</button>
+                  <button type="button" aria-pressed={role === "app"} onClick={() => { setRole("app"); resetDecision(); }}>Approbateur</button>
+                </div>
+              </div>
+              <div className="decide">
+                <button
+                  className={`hold${decision === "approved" ? " done" : ""}`}
+                  id="hold"
+                  ref={holdRef}
+                  type="button"
+                  onPointerDown={startHold}
+                  onPointerUp={stopHold}
+                  onPointerCancel={stopHold}
+                  onLostPointerCapture={stopHold}
+                  onBlur={stopHold}
+                  onKeyDown={(event) => {
+                    if ((event.key === " " || event.key === "Enter") && !event.repeat) {
+                      event.preventDefault();
+                      startHold(event);
+                    }
+                  }}
+                  onKeyUp={stopHold}
+                  onContextMenu={(event) => event.preventDefault()}
+                  aria-label={decisionText}
+                >
+                  <span id="holdTxt">{decisionText}</span>
+                </button>
+                <p id="verdict" aria-live="polite">{verdict}</p>
+                <button className="refuse" id="refuse" type="button" onClick={refuseAction}>
+                  {decision === "pending" ? "Simuler un refus" : "Réinitialiser la démo"}
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="block wrap" id="audit">
+          <div className="head">
+            <h2>Chaque décision laisse une trace.</h2>
+            <p>Une chaîne d’empreintes relie chaque entrée à la précédente. Cette démonstration locale n’écrit dans aucun journal réel.</p>
+          </div>
+          <div className="panel">
+            <div className="light">
+              <p className="panel-title">Contrôle d’intégrité — exemple local</p>
+              <p className="lead" id="auditHelp">La vérification recalcule les liens de cette chaîne fictive. Les empreintes FNV‑1a 32 bits sont illustratives, non cryptographiques, et ne garantissent pas l’immutabilité d’un journal réel.</p>
+              <p id="auditMsg" aria-live="polite">
+                {auditStatus === "valid"
+                  ? "Vérification réussie : toutes les empreintes de l’exemple concordent."
+                  : auditStatus === "invalid"
+                    ? "Écart détecté entre une entrée et son empreinte précédente."
+                    : "Chaîne d’exemple prête à vérifier."}
+              </p>
+              <button
+                className="btn"
+                id="verify-chain"
+                type="button"
+                aria-describedby="auditHelp"
+                onClick={() => setAuditStatus(verifyAuditChain(auditChain) ? "valid" : "invalid")}
+              >
+                Vérifier la chaîne
+              </button>
+            </div>
+            <div className="dark">
+              <ol className="chain" id="chain">
+                {auditChain.map((entry) => {
                   return (
-                    <div className="home-permission-row" key={id}>
-                      <div><b>{title}</b><small>{detail}</small></div>
-                      <button
-                        className={`home-switch${enabled ? " is-on" : ""}`}
-                        type="button"
-                        role="switch"
-                        aria-checked={enabled}
-                        aria-label={`Permission : ${title}`}
-                        onClick={() => togglePermission(id)}
-                      >
-                        <span />
-                      </button>
-                    </div>
+                    <li key={entry.text}>
+                      <b>{entry.text}</b>
+                      <code>précédente {entry.previous}<br />empreinte {entry.hash}</code>
+                    </li>
                   );
                 })}
-              </div>
-              <div className="home-audit">
-                <div>
-                  <div className="home-overline"><span />Audit</div>
-                  <h3>Une traçabilité au fil du workflow.</h3>
-                  <p>
-                    Retrouvez le contexte des alertes, les recommandations, les
-                    validations et les actions, pour faciliter le suivi et la revue.
-                  </p>
-                </div>
-                <div className="home-audit-items">
-                  <div className="home-audit-item">
-                    <ClipboardCheck size={18} />
-                    <div><b>Analyse terminée · OPS-284</b><small>Agent · proposition sans exécution</small></div>
-                  </div>
-                  <div className="home-audit-item">
-                    <Eye size={18} />
-                    <div><b>Validation en attente</b><small>Action sensible · approbateur désigné</small></div>
-                  </div>
-                </div>
-              </div>
+              </ol>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <section className="home-final-cta">
-            <div>
-              <h2>Passez des alertes dispersées à des décisions plus claires.</h2>
-              <p>Centralisez le contexte opérationnel et gardez votre équipe aux commandes.</p>
-            </div>
-            <button className="home-button" type="button" onClick={openAuthDialog}>
-              Commencer <ArrowUpRight size={17} />
-            </button>
-            <Check className="home-cta-mark" size={180} aria-hidden="true" />
+        <div className="wrap">
+          <section className="end">
+            <h2>Moins de bruit. Des décisions que vous pouvez expliquer.</h2>
+            <button className="btn" type="button" onClick={openAuth}>Découvrir IntelliOps</button>
           </section>
-        </main>
+        </div>
+      </main>
 
-        <footer className="home-footer">
-          <a className="home-footer-brand" href="#accueil">IntelliOps</a>
-          <span>© 2026 IntelliOps · L’humain garde la main.</span>
-          <a href="#accueil">Retour en haut ↑</a>
-        </footer>
-      </div>
+      <footer className="wrap">
+        <span>© 2026 IntelliOps. L'humain garde la main.</span>
+        <a href="/incidents">Voir les incidents de démonstration</a>
+      </footer>
 
       <dialog
         ref={authDialogRef}
-        className="home-auth-dialog"
-        aria-labelledby="home-auth-title"
-        onClose={() => setIsAuthDialogOpen(false)}
+        className={`modal-backdrop${authOpen ? " open" : ""}`}
+        aria-labelledby="authTitle"
+        aria-describedby="authDesc"
+        onClose={() => setAuthOpen(false)}
       >
-        <div className="home-auth-heading">
-          <span className="home-kicker">Bienvenue sur IntelliOps</span>
-          <button
-            className="home-auth-close"
-            type="button"
-            aria-label="Fermer"
-            onClick={() => setIsAuthDialogOpen(false)}
-          >
-            <X size={20} />
-          </button>
-        </div>
-        <h2 id="home-auth-title">Comment souhaitez-vous continuer ?</h2>
-        <p className="home-auth-description">
-          Choisissez une option pour accéder à la plateforme.
-        </p>
-        <div className="home-auth-options">
-          <button
-            className={`home-auth-option${selectedAuthChoice === "login" ? " is-selected" : ""}`}
-            type="button"
-            aria-pressed={selectedAuthChoice === "login"}
-            onClick={() => selectAuthChoice("login")}
-          >
-            <LogIn size={21} />
-            <span><b>Se connecter</b><small>J’ai déjà un compte</small></span>
-          </button>
-          <button
-            className={`home-auth-option${selectedAuthChoice === "signup" ? " is-selected" : ""}`}
-            type="button"
-            aria-pressed={selectedAuthChoice === "signup"}
-            onClick={() => selectAuthChoice("signup")}
-          >
-            <UserPlus size={21} />
-            <span><b>S’inscrire</b><small>Créer un compte IntelliOps</small></span>
-          </button>
-        </div>
-        <p className="home-auth-status" role="status" aria-live="polite">
-          {selectedAuthChoice
-            ? `Option sélectionnée : ${selectedAuthChoice === "login" ? "se connecter" : "s’inscrire"}. Les écrans d’authentification seront disponibles prochainement.`
-            : "Les écrans de connexion et d’inscription seront disponibles prochainement."}
-        </p>
+        <section className="auth-modal">
+          <div className="modal-top">
+            <div className="modal-eyebrow">BIENVENUE SUR INTELLIOPS</div>
+            <button className="modal-close" type="button" aria-label="Fermer la fenêtre" onClick={() => setAuthOpen(false)}><X size={20} /></button>
+          </div>
+          <h2 id="authTitle">Accès à IntelliOps</h2>
+          <p className="modal-subtitle" id="authDesc">Les parcours de connexion et d’inscription ne sont pas encore activés dans cette démonstration.</p>
+          <div className="auth-options">
+            <button className="auth-option login" type="button" onClick={() => setAuthMessage("Connexion indisponible : aucune session n’a été ouverte.")}>
+              <span className="auth-icon"><LogIn size={24} /></span>
+              <span><strong>Se connecter</strong><small>Parcours bientôt disponible</small></span>
+            </button>
+            <button className="auth-option signup" type="button" onClick={() => setAuthMessage("Inscription indisponible : aucun compte n’a été créé.")}>
+              <span className="auth-icon"><UserPlus size={24} /></span>
+              <span><strong>S’inscrire</strong><small>Création de compte bientôt disponible</small></span>
+            </button>
+          </div>
+          <p className="modal-note">Cette page est une démonstration : elle ne crée pas de compte et n’ouvre pas de session.</p>
+          {authMessage && <div className="modal-message show" role="status">{authMessage}</div>}
+        </section>
       </dialog>
     </div>
   );
