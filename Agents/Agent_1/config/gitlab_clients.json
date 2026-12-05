@@ -1,0 +1,15 @@
+{
+    "clients": [
+        {
+            "client_id": "client_test",
+            "gitlab_url": "https://gitlab.com",
+            "environment": "development",
+            "signing_tokens": ["${GITLAB_WEBHOOK_SIGNING_TOKEN_CLIENT_TEST}"],
+            "secret_tokens": [],
+            "api_token": "${GITLAB_API_TOKEN_CLIENT_TEST:-}",
+            "fetch_job_logs": true,
+            "emit_success": true,
+            "projects": ["${GITLAB_PROJECT_ID_CLIENT_TEST}"]
+        }
+    ]
+}
