@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LogIn, UserPlus, X } from "lucide-react";
+import { buildAuditChain, verifyAuditChain } from "../../features/audit/audit.js";
 import "./Accueil.css";
 
 const logs = [
@@ -84,24 +85,6 @@ const auditEntries = [
 
 const defaultVerdict = "Simulation uniquement : maintenez pour confirmer l’approbation.";
 
-function fnv1a32(value) {
-  let result = 2166136261;
-  for (const byte of new TextEncoder().encode(value)) {
-    result ^= byte;
-    result = Math.imul(result, 16777619);
-  }
-  return (result >>> 0).toString(16).padStart(8, "0");
-}
-
-function verifyAuditChain(entries) {
-  let previous = "00000000";
-  return entries.every((entry) => {
-    const matches = entry.previous === previous && entry.hash === fnv1a32(entry.previous + entry.text);
-    previous = entry.hash;
-    return matches;
-  });
-}
-
 function Accueil() {
   const authDialogRef = useRef(null);
   const holdRef = useRef(null);
@@ -125,23 +108,23 @@ function Accueil() {
   const [auditStatus, setAuditStatus] = useState("idle");
 
   const noiseRows = useMemo(() => {
-    let seed = 7;
-    const random = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
+    const random = (index) => {
+      const value = Math.sin((index + 1) * 127.1 + 7) * 43758.5453;
+      return value - Math.floor(value);
     };
 
     return Array.from({ length: 13 }, (_, rowIndex) => ({
-      marginLeft: -Math.round(random() * 110),
+      marginLeft: -Math.round(random(rowIndex * 41) * 110),
       tokens: Array.from({ length: 10 }, (_, tokenIndex) => {
         const index = rowIndex * 10 + tokenIndex;
+        const sampleIndex = index * 4;
         const token = {
           text: logs[(index * 5 + rowIndex) % logs.length],
           className: "",
-          rotate: random() * 3 - 1.5,
-          x: random() * 8 - 4,
-          y: random() * 4 - 2,
-          duration: 1.8 + random() * 2.5,
+          rotate: random(sampleIndex + 1) * 3 - 1.5,
+          x: random(sampleIndex + 2) * 8 - 4,
+          y: random(sampleIndex + 3) * 4 - 2,
+          duration: 1.8 + random(sampleIndex + 4) * 2.5,
         };
         if (index % 7 === 2) token.className = "v";
         if (index % 9 === 4) token.className = "t";
@@ -151,12 +134,7 @@ function Accueil() {
   }, []);
 
   const auditChain = useMemo(() => {
-    let previous = "00000000";
-    return auditEntries.map((text) => {
-      const entry = { text, previous, hash: fnv1a32(previous + text) };
-      previous = entry.hash;
-      return entry;
-    });
+    return buildAuditChain(auditEntries);
   }, []);
 
   useEffect(() => {
