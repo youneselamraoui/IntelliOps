@@ -3,10 +3,18 @@
 }
 
 .app-page-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--teal);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
+}
+
+.app-page-nav img {
+  width: 28px;
+  height: 28px;
 }
 
 .app-page-nav a:hover {

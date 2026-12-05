@@ -10,7 +10,10 @@ function App() {
   return (
     <>
       <div className="app-page-nav">
-        <a href="/accueil">← Accueil IntelliOps</a>
+        <a href="/accueil" aria-label="Retour à l’accueil IntelliOps">
+          <img src="/favicon.svg" alt="" aria-hidden="true" />
+          <span>← Accueil IntelliOps</span>
+        </a>
       </div>
       <Incidents />
     </>
