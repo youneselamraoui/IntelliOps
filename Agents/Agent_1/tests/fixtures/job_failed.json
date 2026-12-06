@@ -2,31 +2,52 @@
   "object_kind": "build",
   "ref": "main",
   "tag": false,
-  "build_id": 8101,
+  "before_sha": "0000000000000000000000000000000000000000",
+  "sha": "bcbb5ec396a2c0f828686f14fac9b80b780504f2",
+  "retries_count": 0,
+  "build_id": 9002,
   "build_name": "unit-tests",
   "build_stage": "test",
   "build_status": "failed",
-  "build_created_at": "2025-01-01T10:00:00Z",
-  "build_started_at": "2025-01-01T10:00:10Z",
-  "build_finished_at": "2025-01-01T10:01:00Z",
-  "build_duration": 50,
+  "build_created_at": "2026-12-05T10:00:00Z",
+  "build_started_at": "2026-12-05T10:01:12Z",
+  "build_finished_at": "2026-12-05T10:03:40Z",
+  "build_duration": 148.0,
+  "build_queued_duration": 1.0,
   "build_allow_failure": false,
   "build_failure_reason": "script_failure",
-  "project_id": 1,
-  "project_name": "group/project",
-  "project": {
-    "id": 1,
-    "path_with_namespace": "group/project",
-    "web_url": "https://gitlab.example/group/project"
-  },
-  "pipeline_id": 7001,
+  "pipeline_id": 3100000001,
+  "runner": {"id": 12, "description": "shared-runner-1", "runner_type": "instance_type", "active": true, "is_shared": true, "tags": []},
+  "project_id": 89112860,
+  "project_name": "intelliops / demo-app",
+  "user": {"id": 1, "name": "Admin", "username": "root", "email": "[REDACTED]"},
   "commit": {
-    "id": "0000000000000000000000000000000000000000",
-    "sha": "0000000000000000000000000000000000000000",
-    "message": "Fixture job failure"
+    "id": 3100000001,
+    "name": null,
+    "sha": "bcbb5ec396a2c0f828686f14fac9b80b780504f2",
+    "message": "fix: handle empty payload",
+    "author_name": "Dev",
+    "author_email": "[REDACTED]",
+    "status": "running",
+    "duration": null,
+    "started_at": "2026-12-05T10:00:02Z",
+    "finished_at": null
   },
-  "environment": {},
-  "runner": {
-    "description": "fixture-runner"
-  }
+  "repository": {
+    "name": "demo-app",
+    "url": "git@gitlab.com:intelliops/demo-app.git",
+    "description": "",
+    "homepage": "https://gitlab.com/intelliops/demo-app",
+    "git_http_url": "https://gitlab.com/intelliops/demo-app.git",
+    "git_ssh_url": "git@gitlab.com:intelliops/demo-app.git",
+    "visibility_level": 0
+  },
+  "project": {
+    "id": 89112860,
+    "name": "demo-app",
+    "path_with_namespace": "intelliops/demo-app",
+    "web_url": "https://gitlab.com/intelliops/demo-app",
+    "default_branch": "main"
+  },
+  "environment": null
 }
