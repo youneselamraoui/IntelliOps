@@ -13,6 +13,9 @@ from docker_config import get_docker_config
 from collectors.github_collector import GitHubCollector
 from normalizers.github_normalizer import GitHubNormalizer
 from state.github_state import GitHubState
+from collectors.zap_collector import ZapCollector
+from normalizers.zap_normalizer import ZapNormalizer
+from state.zap_state import ZapState
 class ExtractionService:
 
     def __init__(self):
@@ -36,6 +39,9 @@ class ExtractionService:
             self.github_collector = GitHubCollector()
             self.github_normalizer = GitHubNormalizer()
             self.github_state = GitHubState()
+            self.zap_collector = ZapCollector()
+            self.zap_normalizer = ZapNormalizer()
+            self.zap_state = ZapState()
 
     def extract(self):
         # Liste commune pour toutes les sources
@@ -55,6 +61,10 @@ class ExtractionService:
         # Extraction Trivy via les artifacts GitHub
         github_trivy_events = self.extract_trivy_github()
         events.extend(github_trivy_events)
+
+        # Extraction OWASP ZAP (détection automatique dans GitHub Actions)
+        zap_events = self.extract_zap()
+        events.extend(zap_events)
         
         file_events = self.extract_trivy_file()
         events.extend(file_events)
@@ -130,6 +140,65 @@ class ExtractionService:
 
             self.github_state.mark_as_processed(
                 repository, run_id, run_status
+            )
+
+        return events
+
+    def extract_zap(self):
+
+        if not self.github_enabled:
+            return []
+
+        events = []
+        repository = self.zap_collector.project_id
+        inspected = 0
+        zap_found_count = 0
+
+        try:
+            runs = self.zap_collector.collect()
+        except requests.exceptions.RequestException as error:
+            print(f"Unable to collect GitHub runs for ZAP: {error}")
+            return []
+
+        for run in runs:
+            run_id = run["id"]
+
+            # Un run non terminé n'a pas encore de résultat définitif
+            if run.get("status") != "completed":
+                continue
+
+            run_status = run.get("conclusion") or run["status"]
+
+            if self.zap_state.is_processed(repository, run_id, run_status):
+                continue
+
+            try:
+                result = self.zap_collector.inspect_run(run)
+            except requests.exceptions.RequestException as error:
+                # Le run sera retenté à la prochaine exécution
+                print(f"Unable to inspect GitHub run {run_id} for ZAP: {error}")
+                continue
+
+            inspected += 1
+
+            if result is None:
+                # Pas de ZAP dans ce run : ne plus l'interroger
+                self.zap_state.mark_as_processed(
+                    repository, run_id, run_status, zap_found=False
+                )
+                continue
+
+            zap_found_count += 1
+            events.extend(self.zap_normalizer.normalize(result))
+
+            self.zap_state.mark_as_processed(
+                repository, run_id, run_status, zap_found=True
+            )
+
+        if inspected and not zap_found_count:
+            print(
+                f"No OWASP ZAP scan detected in {inspected} GitHub run(s) "
+                f"of {repository}."
             )
 
         return events
