@@ -62,3 +62,6 @@ __pycache__/
 
 # Tests
 .pytest_cache/
+.env
+**/data/*.sqlite3*
+**/data/gitlab_events.jsonl
