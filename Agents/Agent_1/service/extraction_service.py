@@ -16,6 +16,7 @@ from state.github_state import GitHubState
 from collectors.zap_collector import ZapCollector
 from normalizers.zap_normalizer import ZapNormalizer
 from state.zap_state import ZapState
+from collectors.zap_gitlab_collector import ZapGitLabCollector
 class ExtractionService:
 
     def __init__(self):
@@ -43,6 +44,13 @@ class ExtractionService:
             self.zap_normalizer = ZapNormalizer()
             self.zap_state = ZapState()
 
+                # OWASP ZAP via GitLab CI (utilise la configuration GitLab)
+        self.zap_gitlab_collector = ZapGitLabCollector()
+
+        if not self.github_enabled:
+            self.zap_normalizer = ZapNormalizer()
+            self.zap_state = ZapState()    
+
     def extract(self):
         # Liste commune pour toutes les sources
         events = []
@@ -65,6 +73,10 @@ class ExtractionService:
         # Extraction OWASP ZAP (détection automatique dans GitHub Actions)
         zap_events = self.extract_zap()
         events.extend(zap_events)
+
+        # Extraction OWASP ZAP (détection automatique dans GitLab CI)
+        zap_gitlab_events = self.extract_zap_gitlab()
+        events.extend(zap_gitlab_events)
         
         file_events = self.extract_trivy_file()
         events.extend(file_events)
@@ -203,6 +215,69 @@ class ExtractionService:
 
         return events
 
+    
+    def extract_zap_gitlab(self):
+
+        events = []
+        repository = self.zap_gitlab_collector.project_id
+        inspected = 0
+        zap_found_count = 0
+
+        try:
+            pipelines = self.zap_gitlab_collector.collect()
+        except requests.exceptions.RequestException as error:
+            print(f"Unable to collect GitLab pipelines for ZAP: {error}")
+            return []
+
+        for pipeline in pipelines:
+            pipeline_id = pipeline["id"]
+
+            # Un pipeline non terminé n'a pas encore de résultat définitif
+            if not self.zap_gitlab_collector.is_finished(pipeline):
+                continue
+
+            pipeline_status = pipeline["status"]
+
+            if self.zap_state.is_processed(
+                repository, pipeline_id, pipeline_status
+            ):
+                continue
+
+            try:
+                result = self.zap_gitlab_collector.inspect_pipeline(pipeline)
+            except requests.exceptions.RequestException as error:
+                # Le pipeline sera retenté à la prochaine exécution
+                print(
+                    f"Unable to inspect GitLab pipeline {pipeline_id} "
+                    f"for ZAP: {error}"
+                )
+                continue
+
+            inspected += 1
+
+            if result is None:
+                # Pas de ZAP dans ce pipeline : ne plus l'interroger
+                self.zap_state.mark_as_processed(
+                    repository, pipeline_id, pipeline_status,
+                    zap_found=False
+                )
+                continue
+
+            zap_found_count += 1
+            events.extend(self.zap_normalizer.normalize(result))
+
+            self.zap_state.mark_as_processed(
+                repository, pipeline_id, pipeline_status, zap_found=True
+            )
+
+        if inspected and not zap_found_count:
+            print(
+                f"No OWASP ZAP scan detected in {inspected} GitLab "
+                f"pipeline(s) of {repository}."
+            )
+
+        return events
+    
     def extract_trivy_github(self):
 
         # Activé uniquement si le workflow Trivy est indiqué (ex. trivy.yml)

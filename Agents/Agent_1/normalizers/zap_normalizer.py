@@ -53,6 +53,17 @@ def to_int(value, default=0):
 
 class ZapNormalizer:
 
+    def platform_of(self, result):
+
+        return result.get("platform", "github")
+
+    def prefix(self, result):
+        """Préfixe des identifiants : inchangé pour GitHub."""
+
+        platform = self.platform_of(result)
+
+        return "zap" if platform == "github" else f"zap-{platform}"
+
     def normalize(self, result):
         """Transforme le résultat d'inspect_run en événements."""
 
@@ -118,6 +129,11 @@ class ZapNormalizer:
                 "completed_at": job.get("completed_at")
             })
 
+            # Informations propres à GitLab CI
+            for key in ("stage", "failure_reason", "allow_failure"):
+                if job.get(key) is not None:
+                    details[key] = job[key]
+
         return details
 
     def run_details(self, result):
@@ -125,6 +141,7 @@ class ZapNormalizer:
         run = result["run"]
 
         return {
+            "platform": self.platform_of(result),
             "run_id": run["id"],
             "run_number": run.get("run_number"),
             "workflow_name": run.get("name"),
@@ -167,15 +184,17 @@ class ZapNormalizer:
             if job else run.get("conclusion")
         )
 
+        unit = "pipeline" if self.platform_of(result) == "gitlab" else "run"
+
         message = (
-            f"OWASP ZAP scan of run {run['id']} finished with state "
+            f"OWASP ZAP scan of {unit} {run['id']} finished with state "
             f"'{job_status}': {len(alerts)} alert(s) "
             f"({counts['high']} high, {counts['medium']} medium, "
             f"{counts['low']} low, {counts['informational']} informational)."
         )
 
         return Event(
-            id=f"zap-{run['id']}-scan",
+            id=f"{self.prefix(result)}-{run['id']}-scan",
             timestamp=parse_date(run["created_at"]),
             source="OWASP_ZAP",
             component=job["name"] if job else "OWASP ZAP",
@@ -218,6 +237,8 @@ class ZapNormalizer:
         count = to_int(alert.get("count"), len(instances))
 
         raw = f"{run['id']}|{site_name}|{alert_ref}|{name}"
+        if self.platform_of(result) != "github":
+            raw = f"{self.platform_of(result)}|{raw}"
         digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 
         cwe = to_int(alert.get("cweid"), -1)
@@ -282,14 +303,16 @@ class ZapNormalizer:
 
         failed = job_status in FAILED_CONCLUSIONS
 
+        unit = "pipeline" if self.platform_of(result) == "gitlab" else "run"
+
         message = (
-            f"OWASP ZAP detected in run {run['id']} (state "
+            f"OWASP ZAP detected in {unit} {run['id']} (state "
             f"'{job_status}') but no ZAP report artifact could be found "
             "(missing, expired or not uploaded)."
         )
 
         return Event(
-            id=f"zap-{run['id']}-no-report",
+            id=f"{self.prefix(result)}-{run['id']}-no-report",
             timestamp=parse_date(run["created_at"]),
             source="OWASP_ZAP",
             component=job["name"] if job else "OWASP ZAP",
