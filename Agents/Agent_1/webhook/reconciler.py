@@ -99,7 +99,12 @@ class Reconciler:
         for pipeline in pipelines:
             jobs = api.list_pipeline_jobs(project_id, pipeline["id"]) if pipeline["status"] == "failed" else []
             payload = pipeline_hook_from_api(pipeline, jobs, project_id, project)
-            key = f"reconcile:{client.client_id}:{project_id}:pipeline:{pipeline['id']}:{pipeline['status']}"
+            # La date de mise à jour fait partie de la clé : un « Retry » d'un job dans un pipeline
+            # déjà connu change updated_at, donc il est de nouveau examiné. Les doublons restent
+            # impossibles : l'Event.id (basé sur job_id) empêche de recréer un évènement existant.
+            version = pipeline.get("updated_at") or pipeline.get("finished_at") or ""
+            key = (f"reconcile:{client.client_id}:{project_id}:pipeline:"
+                   f"{pipeline['id']}:{pipeline['status']}:{version}")
             if self.store.enqueue(key, client.client_id, "pipeline", payload, origin="reconcile"):
                 enqueued += 1
 

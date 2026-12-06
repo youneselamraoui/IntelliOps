@@ -230,3 +230,37 @@ def test_failed_delivery_is_retried_then_dead(env):
         conn.execute("UPDATE inbox SET next_attempt = '2000-01-01T00:00:00+00:00'")
     processor.run_once()
     assert store.stats()["inbox"].get("dead") == 1
+
+
+def test_reconcile_catches_retried_job_in_same_pipeline(env, monkeypatch):
+    """Retry d'un job dans un pipeline déjà rattrapé : le nouvel échec doit être trouvé."""
+    http, app, sink = env
+    assert app.state.reconciler.run_once() == 2
+    app.state.processor.run_once()
+    before = [e["id"] for e in sink.events]
+    assert "gitlab:acme:89112860:job:9002:failed" in before
+
+    # Même pipeline, même statut « failed », mais mis à jour : un nouveau job a échoué
+    def updated_pipelines(self, project_id, since):
+        return [{"id": 3100000001, "project_id": int(project_id), "status": "failed", "ref": "main",
+                 "sha": "abc", "created_at": "2026-12-05T10:00:00Z", "updated_at": "2026-12-05T12:30:00Z",
+                 "web_url": "https://gitlab.com/intelliops/demo-app/-/pipelines/3100000001"}]
+
+    def jobs_after_retry(self, project_id, pipeline_id):
+        job = {"name": "unit-tests", "stage": "test", "status": "failed",
+               "failure_reason": "script_failure", "allow_failure": False,
+               "created_at": "2026-12-05T10:00:00Z"}
+        return [{**job, "id": 9002, "finished_at": "2026-12-05T10:03:40Z"},
+                {**job, "id": 9005, "finished_at": "2026-12-05T12:29:50Z"}]
+
+    monkeypatch.setattr(FakeAPI, "list_pipelines_updated_after", updated_pipelines)
+    monkeypatch.setattr(FakeAPI, "list_pipeline_jobs", jobs_after_retry)
+
+    assert app.state.reconciler.run_once() == 1
+    app.state.processor.run_once()
+    ids = [e["id"] for e in sink.events]
+    assert "gitlab:acme:89112860:job:9005:failed" in ids
+    assert ids.count("gitlab:acme:89112860:job:9002:failed") == 1  # l'ancien échec n'est pas dupliqué
+
+    # Rien de nouveau au passage suivant
+    assert app.state.reconciler.run_once() == 0
