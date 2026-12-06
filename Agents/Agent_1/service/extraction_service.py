@@ -22,9 +22,15 @@ class ExtractionService:
 
     def __init__(self):
         # Composants GitLab
-        self.collector = GitLabCollector()
-        self.normalizer = GitLabNormalizer()
-        self.state = PipelineState()
+        # En mode "webhook" (par défaut), GitLab est reçu en push par webhook_server.py :
+        # le pull ci-dessous est désactivé pour ne pas produire les évènements deux fois.
+        self.gitlab_pull_enabled = (
+            os.getenv("GITLAB_INGESTION_MODE", "webhook").lower() == "pull"
+        )
+        if self.gitlab_pull_enabled:
+            self.collector = GitLabCollector()
+            self.normalizer = GitLabNormalizer()
+            self.state = PipelineState()
 
         # Composants Trivy
         self.trivy_collector = TrivyCollector()
@@ -44,9 +50,9 @@ class ExtractionService:
         # Liste commune pour toutes les sources
         events = []
         
-        # Extraction GitLab
-        gitlab_events = self.extract_gitlab()
-        events.extend(gitlab_events)
+        # Extraction GitLab (mode pull uniquement, voir webhook_server.py)
+        if self.gitlab_pull_enabled:
+            events.extend(self.extract_gitlab())
         
         # Extraction Trivy
         trivy_events = self.extract_trivy()
@@ -55,9 +61,6 @@ class ExtractionService:
         events.extend(file_events)
         docker_events = self.extract_trivy_docker()
         events.extend(docker_events)
-        
-        # Extraction SonarQube
-        events.extend(self.extract_sonarqube())
         
         # Extraction SonarQube
         events.extend(self.extract_sonarqube())
@@ -83,7 +86,9 @@ class ExtractionService:
                 pipeline_status
             ):
                 continue
-            normalized_events = self.normalizer.normalize(pipeline)
+            normalized_events = self.normalizer.normalize(
+                pipeline, project_id=project_id
+            )
             events.extend(normalized_events)
 
             self.state.mark_as_processed(
