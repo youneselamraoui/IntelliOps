@@ -69,6 +69,50 @@ class SonarQubeNormalizer:
             details=details
         )
 
+    def normalize_quality_gate(
+        self,
+        quality_gate: dict[str, Any],
+        client_id: str,
+        project_key: str,
+        analysis_ref: str,
+        environment: str = "unknown",
+        timestamp: datetime | None = None
+    ) -> list[Event]:
+        """Un seul Event, et seulement si le quality gate est en échec (status ERROR)."""
+
+        if (quality_gate or {}).get("status") != "ERROR":
+            return []
+
+        failed = [
+            {
+                "metric": condition.get("metricKey"),
+                "comparator": condition.get("comparator"),
+                "threshold": condition.get("errorThreshold"),
+                "actual": condition.get("actualValue")
+            }
+            for condition in quality_gate.get("conditions", [])
+            if condition.get("status") == "ERROR"
+        ]
+        metrics = ", ".join(str(item["metric"]) for item in failed) or "unknown"
+
+        return [Event(
+            id=f"sonarqube-{client_id}-{project_key}-qualitygate-{analysis_ref}",
+            timestamp=timestamp or datetime.now(timezone.utc),
+            source="SONARQUBE",
+            component=project_key,
+            environment=environment,
+            event_type="QUALITY_GATE_FAILED",
+            severity="HIGH",
+            message=f"SonarQube quality gate failed for {project_key} (conditions: {metrics})",
+            status="NEW",
+            details={
+                "client_id": client_id,
+                "project_key": project_key,
+                "analysis_ref": analysis_ref,
+                "failed_conditions": failed
+            }
+        )]
+
     def normalize_all(
         self,
         issues: list[dict[str, Any]],

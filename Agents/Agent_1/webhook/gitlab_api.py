@@ -7,6 +7,7 @@ Utilisé seulement pour :
 """
 
 from datetime import datetime
+from urllib.parse import quote
 
 import requests
 
@@ -27,10 +28,11 @@ class GitLabAPI:
         self.session = session or requests.Session()
         self.session.headers.update({"PRIVATE-TOKEN": client.api_token})
 
-    def _get(self, path: str, params: dict | None = None, timeout: int | None = None):
+    def _get(self, path: str, params: dict | None = None, timeout: int | None = None, stream: bool = False):
         url = f"{self.client.api_url}{path}"
+        extra = {"stream": True} if stream else {}
         try:
-            response = self.session.get(url, params=params, timeout=timeout or self.timeout)
+            response = self.session.get(url, params=params, timeout=timeout or self.timeout, **extra)
         except requests.RequestException as error:
             # Le message d'erreur de requests ne contient pas l'en-tête PRIVATE-TOKEN
             raise GitLabAPIError(f"GET {path} : {type(error).__name__}") from error
@@ -43,6 +45,40 @@ class GitLabAPI:
         if not response.ok:
             raise GitLabAPIError(f"trace job {job_id} : HTTP {response.status_code}")
         return response.text
+
+    def get_job_artifact(self, project_id, job_id, artifact_path: str,
+                         max_bytes: int = 20 * 1024 * 1024) -> bytes | None:
+        """
+        Télécharge UN fichier des artifacts d'un job (GET .../jobs/:id/artifacts/*artifact_path).
+
+        Renvoie None si le fichier n'existe pas (404 : job sans artifact, artifact expiré
+        ou chemin absent). Refuse un fichier plus gros que `max_bytes` : un rapport
+        géant ne doit pas saturer la mémoire de l'agent.
+        """
+        path = (f"/projects/{quote(str(project_id), safe='')}/jobs/{int(job_id)}"
+                f"/artifacts/{quote(artifact_path, safe='/')}")
+        response = self._get(path, timeout=self.timeout + 40, stream=True)
+        try:
+            if response.status_code == 404:
+                return None
+            if not response.ok:
+                raise GitLabAPIError(f"artifact {artifact_path} du job {job_id} : HTTP {response.status_code}")
+
+            declared = response.headers.get("Content-Length", "")
+            if declared.isdigit() and int(declared) > max_bytes:
+                raise GitLabAPIError(f"artifact {artifact_path} du job {job_id} : {declared} octets (max {max_bytes})")
+
+            chunks, total = [], 0
+            for chunk in response.iter_content(chunk_size=64 * 1024):
+                total += len(chunk)
+                if total > max_bytes:
+                    raise GitLabAPIError(f"artifact {artifact_path} du job {job_id} : dépasse {max_bytes} octets")
+                chunks.append(chunk)
+            return b"".join(chunks)
+        except requests.RequestException as error:
+            raise GitLabAPIError(f"artifact {artifact_path} du job {job_id} : {type(error).__name__}") from error
+        finally:
+            response.close()
 
     def get_project(self, project_id) -> dict:
         response = self._get(f"/projects/{project_id}")

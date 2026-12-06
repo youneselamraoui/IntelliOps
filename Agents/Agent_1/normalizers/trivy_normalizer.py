@@ -7,7 +7,11 @@ from models.event import Event
 
 class TrivyNormalizer:
 
-    def normalize(self, report, environment="unknown"):
+    def normalize(self, report, environment="unknown",
+                  client_id=None, project_id=None, timestamp=None):
+        # client_id / project_id : mode webhook (plusieurs clients). Ils entrent dans
+        # l'identifiant pour que deux clients qui scannent la même image ne se
+        # masquent pas l'un l'autre. Sans eux, l'identifiant reste celui d'avant.
 
         # 1. Vérifier le rapport reçu
         if not isinstance(report, dict):
@@ -16,7 +20,7 @@ class TrivyNormalizer:
         events = []
 
         # 2. Définir une date commune pour les événements du rapport
-        timestamp = datetime.now(timezone.utc)
+        timestamp = timestamp or datetime.now(timezone.utc)
 
         # 3. Récupérer le nom de l'image scannée
         artifact_name = report.get("ArtifactName") or "unknown"
@@ -53,6 +57,9 @@ class TrivyNormalizer:
                     f"{artifact_name}|{target}|{cve_id}|"
                     f"{package}|{installed_version}"
                 )
+
+                if client_id is not None:
+                    unique_value = f"{client_id}|{project_id}|{unique_value}"
 
                 event_id = "TRIVY-" + hashlib.sha256(
                     unique_value.encode("utf-8")

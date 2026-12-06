@@ -71,15 +71,19 @@ class SonarQubeCollector:
 
         return issues
 
-    def collect_quality_gate(self, project_key):
-        data = self._request(
-            "qualitygates/project_status",
-            params={
-                "projectKey": project_key
-            }
-        )
+    def collect_quality_gate(self, project_key, analysis_id=None):
+        # Avec analysis_id on lit le quality gate de CETTE analyse (celle du job CI),
+        # pas simplement de la dernière analyse du projet.
+        params = {"analysisId": analysis_id} if analysis_id else {"projectKey": project_key}
+        data = self._request("qualitygates/project_status", params=params)
 
         return data.get("projectStatus", {})
+
+    def collect_ce_task(self, task_id):
+        """Etat de l'analyse côté serveur (PENDING, IN_PROGRESS, SUCCESS, FAILED, CANCELED)."""
+        data = self._request("ce/task", params={"id": task_id})
+
+        return data.get("task", {})
 
     def collect_project(self, project_key):
         issues = self.collect_issues(project_key)

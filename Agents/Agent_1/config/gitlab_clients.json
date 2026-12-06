@@ -9,7 +9,25 @@
             "api_token": "${GITLAB_API_TOKEN_CLIENT_TEST:-}",
             "fetch_job_logs": true,
             "emit_success": true,
-            "projects": ["${GITLAB_PROJECT_ID_CLIENT_TEST}"]
+            "projects": ["${GITLAB_PROJECT_ID_CLIENT_TEST}"],
+            "artifact_rules": [
+                {
+                    "job_name": "trivy*",
+                    "path": "trivy-report.json",
+                    "type": "trivy",
+                    "min_severity": "MEDIUM"
+                },
+                {
+                    "job_name": "sonar*",
+                    "path": ".scannerwork/report-task.txt",
+                    "type": "sonarqube"
+                }
+            ],
+            "sonarqube": {
+                "url": "${SONARQUBE_URL_CLIENT_TEST:-}",
+                "token": "${SONARQUBE_TOKEN_CLIENT_TEST:-}",
+                "platform": "server"
+            }
         }
     ]
 }

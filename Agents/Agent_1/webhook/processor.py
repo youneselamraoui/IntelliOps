@@ -15,6 +15,12 @@ import threading
 from config.gitlab_config import GitLabClient
 from normalizers.gitlab_normalizer import GitLabNormalizer
 from state.webhook_store import WebhookStore
+from webhook.artifacts import (
+    ARTIFACT_KIND,
+    ArtifactNotReady,
+    build_artifact_events,
+    enqueue_artifact_jobs,
+)
 from webhook.gitlab_api import GitLabAPI, GitLabAPIError
 from webhook.sinks import event_to_dict
 
@@ -27,8 +33,9 @@ JOB = "build"
 class DeliveryProcessor:
 
     def __init__(self, store: WebhookStore, clients: dict[str, GitLabClient], sink,
-                 max_attempts: int = 8, api_timeout: int = 20, api_factory=None):
+                 max_attempts: int = 8, api_timeout: int = 20, api_factory=None, sonar_factory=None):
         self.store = store
+        self.sonar_factory = sonar_factory
         self.clients = clients
         self.sink = sink
         self.max_attempts = max_attempts
@@ -74,7 +81,14 @@ class DeliveryProcessor:
             if client is None:
                 raise ValueError(f"client inconnu : {row['client_id']}")
             payload = json.loads(row["payload"])
-            events = self._normalize(client, row["event_kind"], payload, row["origin"])
+            if row["event_kind"] == ARTIFACT_KIND:
+                events = self._artifact_events(client, payload)
+            else:
+                events = self._normalize(client, row["event_kind"], payload, row["origin"])
+                # AVANT complete_delivery : si l'écriture échoue, la livraison est rejouée et
+                # l'ajout est idempotent (clé déterministe). Après, on pourrait perdre des artifacts.
+                if enqueue_artifact_jobs(self.store, client, row["event_kind"], payload, row["origin"]):
+                    self.wakeup.set()
             bodies = [
                 (event.id, client.client_id, json.dumps(event_to_dict(event), ensure_ascii=False, default=str))
                 for event in events
@@ -85,6 +99,9 @@ class DeliveryProcessor:
                             "(webhook désactivé ? vérifier Settings > Webhooks)", client.client_id, created)
             log.info("[%s] livraison %s traitée : %d évènement(s), %d nouveau(x)",
                      row["client_id"], key, len(events), created)
+        except ArtifactNotReady as error:
+            log.info("livraison %s : %s, nouvel essai plus tard", key, error)
+            self.store.fail_delivery(key, f"ArtifactNotReady: {error}", self.max_attempts)
         except Exception as error:
             log.warning("livraison %s en échec : %s", key, error)
             self.store.fail_delivery(key, f"{type(error).__name__}: {error}", self.max_attempts)
@@ -114,6 +131,14 @@ class DeliveryProcessor:
             return self.normalizer.normalize_job_hook(payload, job_log=job_log, **common)
 
         raise ValueError(f"type d'évènement non géré : {kind}")
+
+    def _artifact_events(self, client: GitLabClient, data: dict):
+        if not client.can_call_api:
+            log.warning("[%s] artifact ignoré : aucun token read_api", client.client_id)
+            return []
+        return build_artifact_events(
+            client, data, self.api_factory(client), self.store, self.sonar_factory
+        )
 
     def _fetch_log(self, client: GitLabClient, project_id, job_id) -> str | None:
         """Le log est un bonus : son absence ne bloque pas la création de l'évènement."""

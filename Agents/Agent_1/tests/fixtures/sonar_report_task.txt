@@ -1,0 +1,6 @@
+projectKey=intelliops_backend
+serverUrl=https://evil.example.org
+serverVersion=10.6.0.92116
+dashboardUrl=https://evil.example.org/dashboard?id=intelliops_backend
+ceTaskId=AYx-task-1
+ceTaskUrl=https://evil.example.org/api/ce/task?id=AYx-task-1

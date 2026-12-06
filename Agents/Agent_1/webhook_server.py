@@ -8,6 +8,8 @@ Lancement (depuis le dossier Agent_1) :
 URL à déclarer dans GitLab (Settings > Webhooks), une par client :
     https://<adresse publique>/webhooks/gitlab/<client_id>
 Évènements à cocher : « Pipeline events » et « Job events ».
+Pour lire les rapports Trivy / SonarQube (artifacts), voir « artifact_rules » dans
+config/gitlab_clients.json et EXPLICATIONS_ARTIFACTS.md.
 
 Chemin d'une requête :
     1. client_id connu ?                                  sinon 404
@@ -46,14 +48,14 @@ SUPPORTED_EVENTS = {
 
 
 def create_app(settings: Settings | None = None, clients=None, sink=None,
-               api_factory=None, start_background: bool = True) -> FastAPI:
+               api_factory=None, start_background: bool = True, sonar_factory=None) -> FastAPI:
     settings = settings or Settings.from_env()
     clients = clients if clients is not None else load_gitlab_clients(settings.clients_file)
     store = WebhookStore(settings.db_path)
     sink = sink or build_sink(settings)
 
     processor = DeliveryProcessor(store, clients, sink, settings.max_delivery_attempts,
-                                  settings.api_timeout_seconds, api_factory)
+                                  settings.api_timeout_seconds, api_factory, sonar_factory)
     reconciler = Reconciler(store, clients, settings.reconcile_lookback_hours,
                             settings.reconcile_overlap_seconds, settings.api_timeout_seconds,
                             api_factory, on_enqueued=processor.wakeup.set)

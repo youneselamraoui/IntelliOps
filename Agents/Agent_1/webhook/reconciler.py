@@ -97,7 +97,10 @@ class Reconciler:
 
         enqueued = 0
         for pipeline in pipelines:
-            jobs = api.list_pipeline_jobs(project_id, pipeline["id"]) if pipeline["status"] == "failed" else []
+            # Les jobs servent aux échecs, et (si le client a des règles d'artifact) aux rapports
+            # des pipelines réussis aussi.
+            need_jobs = pipeline["status"] == "failed" or bool(client.artifact_rules)
+            jobs = api.list_pipeline_jobs(project_id, pipeline["id"]) if need_jobs else []
             payload = pipeline_hook_from_api(pipeline, jobs, project_id, project)
             # La date de mise à jour fait partie de la clé : un « Retry » d'un job dans un pipeline
             # déjà connu change updated_at, donc il est de nouveau examiné. Les doublons restent

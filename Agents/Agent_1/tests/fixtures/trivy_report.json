@@ -1,0 +1,53 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "registry.example.com/app/backend:1.4.2",
+  "ArtifactType": "container_image",
+  "Results": [
+    {
+      "Target": "backend:1.4.2 (debian 12.5)",
+      "Class": "os-pkgs",
+      "Type": "debian",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2025-0001",
+          "PkgName": "openssl",
+          "InstalledVersion": "3.0.2",
+          "FixedVersion": "3.0.5",
+          "Severity": "CRITICAL",
+          "Title": "openssl: remote code execution",
+          "Description": "Bug in parsing.",
+          "PrimaryURL": "https://avd.aquasec.com/nvd/cve-2025-0001"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-0002",
+          "PkgName": "libc6",
+          "InstalledVersion": "2.36",
+          "FixedVersion": "2.37",
+          "Severity": "HIGH",
+          "Title": "libc: overflow"
+        },
+        {
+          "VulnerabilityID": "CVE-2025-0003",
+          "PkgName": "zlib1g",
+          "InstalledVersion": "1.2.13",
+          "Severity": "MEDIUM",
+          "Title": "zlib: minor issue",
+          "Description": "Leaks a config line such as DB_PASSWORD=hunter2hunter2 in debug output."
+        },
+        {
+          "VulnerabilityID": "CVE-2025-0004",
+          "PkgName": "tzdata",
+          "InstalledVersion": "2024a",
+          "Severity": "LOW",
+          "Title": "tzdata: cosmetic"
+        }
+      ]
+    },
+    {
+      "Target": "app/requirements.txt",
+      "Class": "lang-pkgs",
+      "Type": "pip",
+      "Vulnerabilities": null
+    }
+  ]
+}
