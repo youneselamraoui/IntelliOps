@@ -36,7 +36,12 @@ class ErrorInfo:
         return data
 
 
+# GitLab 19+ préfixe chaque ligne : "2026-12-06T08:45:12.748094Z 00O " (ou "01E ", "00O+")
+_LINE_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z \d{2}[OE][ +]", re.M)
+
+
 def clean_log(log: str) -> str:
+    log = _LINE_PREFIX.sub("", log)
     log = _ANSI.sub("", log)
     log = _SECTION.sub("", log)
     # Le runner réécrit parfois une ligne avec \r : on garde la dernière version
