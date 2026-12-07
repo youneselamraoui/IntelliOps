@@ -4,6 +4,7 @@ import { KcPage } from "./kc.gen";
 
 // Aperçu avec de fausses données Keycloak (npm run dev)
 // ⚠️ Remettre en commentaire avant de construire le thème
+/*
 import { getKcContextMock } from "./login/KcPageStory";
 
 if (import.meta.env.DEV) {
@@ -12,6 +13,7 @@ if (import.meta.env.DEV) {
         overrides: {}
     });
 }
+*/
 
 createRoot(document.getElementById("root")!).render(
     <StrictMode>
