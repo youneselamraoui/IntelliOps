@@ -17,3 +17,17 @@ class Event:
     status: str
 
     details: dict[str, Any] = field(default_factory=dict)
+    
+def to_dict(self) -> dict[str, Any]:
+    return {
+        "id": self.id,
+        "timestamp": self.timestamp.isoformat(),
+        "source": self.source,
+        "component": self.component,
+        "environment": self.environment,
+        "event_type": self.event_type,
+        "severity": self.severity,
+        "message": self.message,
+        "status": self.status,
+        "details": self.details
+    }

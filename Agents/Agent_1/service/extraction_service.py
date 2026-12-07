@@ -14,9 +14,9 @@ from collectors.sonarqube_collector import SonarQubeCollector
 from normalizers.sonarqube_normalizer import SonarQubeNormalizer
 from state.sonarqube_state import SonarQubeState
 from config.sonarqube_config import load_sonarqube_clients
-from collectors.prometheus_collector import PrometheusCollector
-from normalizers.prometheus_normalizer import PrometheusNormalizer
-from config.prometheus_config import load_prometheus_clients
+# from collectors.prometheus_collector import PrometheusCollector
+# from normalizers.prometheus_normalizer import PrometheusNormalizer
+# from config.prometheus_config import load_prometheus_clients
 
 class ExtractionService:
 
@@ -36,9 +36,9 @@ class ExtractionService:
         self.sonarqube_state = SonarQubeState()
         self.sonarqube_clients = load_sonarqube_clients()
         # Composants Prometheus
-        self.prometheus_collector = PrometheusCollector()
-        self.prometheus_normalizer = PrometheusNormalizer()
-        self.prometheus_clients = load_prometheus_clients()
+        # self.prometheus_collector = PrometheusCollector()
+        # self.prometheus_normalizer = PrometheusNormalizer()
+        # self.prometheus_clients = load_prometheus_clients()
 
     def extract(self):
         # Liste commune pour toutes les sources
@@ -58,12 +58,8 @@ class ExtractionService:
         
         # Extraction SonarQube
         events.extend(self.extract_sonarqube())
-        
-        # Extraction SonarQube
-        events.extend(self.extract_sonarqube())
-        
         # Extraction Prometheus
-        events.extend(self.extract_prometheus())
+        # events.extend(self.extract_prometheus())
         
         
         return events
@@ -579,184 +575,184 @@ class ExtractionService:
     # PROMETHEUS
     # ==============================================
 
-    def extract_prometheus(self):
+    # def extract_prometheus(self):
 
-        events = []
+    #     events = []
 
-        if not self.prometheus_clients:
-            print("No Prometheus clients configured.")
-            return events
+    #     if not self.prometheus_clients:
+    #         print("No Prometheus clients configured.")
+    #         return events
 
-        try:
-            # 1. Collecter les métriques de tous les clients
-            collections = self.prometheus_collector.collect_all_clients(
-                self.prometheus_clients
-            )
+    #     try:
+    #         # 1. Collecter les métriques de tous les clients
+    #         collections = self.prometheus_collector.collect_all_clients(
+    #             self.prometheus_clients
+    #         )
             
-            self.display_prometheus_metrics(collections)
-            # 2. Associer l'environnement à chaque collecte
-            clients_by_id = {
-                client["client_id"]: client
-                for client in self.prometheus_clients
-            }
+    #         self.display_prometheus_metrics(collections)
+    #         # 2. Associer l'environnement à chaque collecte
+    #         clients_by_id = {
+    #             client["client_id"]: client
+    #             for client in self.prometheus_clients
+    #         }
 
-            for collection in collections:
+    #         for collection in collections:
 
-                client = clients_by_id.get(
-                    collection.get("client_id")
-                )
+    #             client = clients_by_id.get(
+    #                 collection.get("client_id")
+    #             )
 
-                if client:
-                    collection["environment"] = client.get(
-                        "environment",
-                        "unknown"
-                    )
+    #             if client:
+    #                 collection["environment"] = client.get(
+    #                     "environment",
+    #                     "unknown"
+    #                 )
 
-            # 3. Normaliser les résultats
-            normalized_events = self.prometheus_normalizer.normalize(
-                collections
-            )
+    #         # 3. Normaliser les résultats
+    #         normalized_events = self.prometheus_normalizer.normalize(
+    #             collections
+    #         )
 
-            # 4. Ajouter les événements à la liste
-            events.extend(normalized_events)
+    #         # 4. Ajouter les événements à la liste
+    #         events.extend(normalized_events)
 
-            print(
-                f"Prometheus: {len(collections)} collections processed, "
-                f"{len(normalized_events)} events detected"
-            )
+    #         print(
+    #             f"Prometheus: {len(collections)} collections processed, "
+    #             f"{len(normalized_events)} events detected"
+    #         )
 
-        except Exception:
-            import logging
+    #     except Exception:
+    #         import logging
 
-            logging.exception(
-                "Unexpected error during Prometheus extraction"
-            )
+    #         logging.exception(
+    #             "Unexpected error during Prometheus extraction"
+    #         )
 
-        return events
+    #     return events
     
     
     
-    def display_prometheus_metrics(self, collections):
-        clients = {}
+    # def display_prometheus_metrics(self, collections):
+    #     clients = {}
     
-        for collection in collections:
-            if not collection.get("success"):
-                continue
+    #     for collection in collections:
+    #         if not collection.get("success"):
+    #             continue
     
-            client_id = collection.get("client_id")
-            query_name = collection.get("query_name")
+    #         client_id = collection.get("client_id")
+    #         query_name = collection.get("query_name")
     
-            client = clients.setdefault(client_id, {
-                "name": collection.get("client_name"),
-                "platform": collection.get("platform"),
-                "cpu": None,
-                "memory_usage": None,
-                "memory_total": None,
-                "memory_available": None,
-                "disks": {},
-                "network_received": {},
-                "network_sent": {}
-            })
+    #         client = clients.setdefault(client_id, {
+    #             "name": collection.get("client_name"),
+    #             "platform": collection.get("platform"),
+    #             "cpu": None,
+    #             "memory_usage": None,
+    #             "memory_total": None,
+    #             "memory_available": None,
+    #             "disks": {},
+    #             "network_received": {},
+    #             "network_sent": {}
+    #         })
     
-            for sample in collection.get("result", []):
-                metric = sample.get("metric", {})
-                raw_value = sample.get("value")
+    #         for sample in collection.get("result", []):
+    #             metric = sample.get("metric", {})
+    #             raw_value = sample.get("value")
     
-                if not raw_value or len(raw_value) < 2:
-                    continue
+    #             if not raw_value or len(raw_value) < 2:
+    #                 continue
     
-                value = float(raw_value[1])
+    #             value = float(raw_value[1])
     
-                if query_name == "cpu_usage":
-                    client["cpu"] = value
+    #             if query_name == "cpu_usage":
+    #                 client["cpu"] = value
     
-                elif query_name == "memory_usage":
-                    client["memory_usage"] = value
+    #             elif query_name == "memory_usage":
+    #                 client["memory_usage"] = value
     
-                elif query_name == "memory_total":
-                    client["memory_total"] = value
+    #             elif query_name == "memory_total":
+    #                 client["memory_total"] = value
     
-                elif query_name == "memory_available":
-                    client["memory_available"] = value
+    #             elif query_name == "memory_available":
+    #                 client["memory_available"] = value
     
-                elif query_name in ("disk_usage", "disk_total", "disk_free"):
-                    volume = metric.get("volume", "Unknown")
-                    disk = client["disks"].setdefault(volume, {})
+    #             elif query_name in ("disk_usage", "disk_total", "disk_free"):
+    #                 volume = metric.get("volume", "Unknown")
+    #                 disk = client["disks"].setdefault(volume, {})
     
-                    if query_name == "disk_usage":
-                        disk["usage"] = value
-                    elif query_name == "disk_total":
-                        disk["total"] = value
-                    elif query_name == "disk_free":
-                        disk["free"] = value
+    #                 if query_name == "disk_usage":
+    #                     disk["usage"] = value
+    #                 elif query_name == "disk_total":
+    #                     disk["total"] = value
+    #                 elif query_name == "disk_free":
+    #                     disk["free"] = value
     
-                elif query_name == "network_received":
-                    nic = metric.get("nic", "Unknown")
-                    client["network_received"][nic] = value
+    #             elif query_name == "network_received":
+    #                 nic = metric.get("nic", "Unknown")
+    #                 client["network_received"][nic] = value
     
-                elif query_name == "network_sent":
-                    nic = metric.get("nic", "Unknown")
-                    client["network_sent"][nic] = value
+    #             elif query_name == "network_sent":
+    #                 nic = metric.get("nic", "Unknown")
+    #                 client["network_sent"][nic] = value
     
-        print("\n========== INTELLIOPS - SYSTEM MONITORING ==========")
+    #     print("\n========== INTELLIOPS - SYSTEM MONITORING ==========")
     
-        for client_id, data in clients.items():
-            print(f"\nClient : {data['name']} ({client_id})")
-            print(f"Platform : {data['platform']}")
+    #     for client_id, data in clients.items():
+    #         print(f"\nClient : {data['name']} ({client_id})")
+    #         print(f"Platform : {data['platform']}")
     
-            print("\n--- CPU ---")
-            if data["cpu"] is not None:
-                print(f"Utilisation : {data['cpu']:.2f} %")
-            else:
-                print("Métrique indisponible")
+    #         print("\n--- CPU ---")
+    #         if data["cpu"] is not None:
+    #             print(f"Utilisation : {data['cpu']:.2f} %")
+    #         else:
+    #             print("Métrique indisponible")
     
-            print("\n--- RAM ---")
-            total = data["memory_total"]
-            available = data["memory_available"]
+    #         print("\n--- RAM ---")
+    #         total = data["memory_total"]
+    #         available = data["memory_available"]
     
-            if total is not None and available is not None:
-                used = total - available
+    #         if total is not None and available is not None:
+    #             used = total - available
     
-                print(f"Total      : {total / 1024**3:.2f} GB")
-                print(f"Disponible : {available / 1024**3:.2f} GB")
-                print(f"Utilisée   : {used / 1024**3:.2f} GB")
-                print(f"Utilisation: {data['memory_usage']:.2f} %"
-                      if data["memory_usage"] is not None else "")
-            else:
-                print("Métriques RAM indisponibles")
+    #             print(f"Total      : {total / 1024**3:.2f} GB")
+    #             print(f"Disponible : {available / 1024**3:.2f} GB")
+    #             print(f"Utilisée   : {used / 1024**3:.2f} GB")
+    #             print(f"Utilisation: {data['memory_usage']:.2f} %"
+    #                   if data["memory_usage"] is not None else "")
+    #         else:
+    #             print("Métriques RAM indisponibles")
     
-            print("\n--- DISQUE ---")
-            if data["disks"]:
-                for volume, disk in data["disks"].items():
-                    print(f"Volume : {volume}")
+    #         print("\n--- DISQUE ---")
+    #         if data["disks"]:
+    #             for volume, disk in data["disks"].items():
+    #                 print(f"Volume : {volume}")
     
-                    if "total" in disk:
-                        print(f"Total    : {disk['total'] / 1024**3:.2f} GB")
+    #                 if "total" in disk:
+    #                     print(f"Total    : {disk['total'] / 1024**3:.2f} GB")
     
-                    if "free" in disk:
-                        print(f"Libre    : {disk['free'] / 1024**3:.2f} GB")
+    #                 if "free" in disk:
+    #                     print(f"Libre    : {disk['free'] / 1024**3:.2f} GB")
     
-                    if "total" in disk and "free" in disk:
-                        used = disk["total"] - disk["free"]
-                        print(f"Utilisé  : {used / 1024**3:.2f} GB")
+    #                 if "total" in disk and "free" in disk:
+    #                     used = disk["total"] - disk["free"]
+    #                     print(f"Utilisé  : {used / 1024**3:.2f} GB")
     
-                    if "usage" in disk:
-                        print(f"Occupation : {disk['usage']:.2f} %")
-            else:
-                print("Métriques disque indisponibles")
+    #                 if "usage" in disk:
+    #                     print(f"Occupation : {disk['usage']:.2f} %")
+    #         else:
+    #             print("Métriques disque indisponibles")
     
-            print("\n--- RÉSEAU ---")
-            all_nics = (
-                set(data["network_received"])
-                | set(data["network_sent"])
-            )
+    #         print("\n--- RÉSEAU ---")
+    #         all_nics = (
+    #             set(data["network_received"])
+    #             | set(data["network_sent"])
+    #         )
     
-            for nic in all_nics:
-                received = data["network_received"].get(nic, 0)
-                sent = data["network_sent"].get(nic, 0)
+    #         for nic in all_nics:
+    #             received = data["network_received"].get(nic, 0)
+    #             sent = data["network_sent"].get(nic, 0)
     
-                print(f"Interface : {nic}")
-                print(f"Réception : {received / 1024**2:.3f} MB/s")
-                print(f"Émission  : {sent / 1024**2:.3f} MB/s")
+    #             print(f"Interface : {nic}")
+    #             print(f"Réception : {received / 1024**2:.3f} MB/s")
+    #             print(f"Émission  : {sent / 1024**2:.3f} MB/s")
     
-        print("\n====================================================")
+    #     print("\n====================================================")

@@ -13,4 +13,6 @@ COPY Agent_1/ ./Agent_1/
 # Copier les contrats communs
 COPY shared/ ./shared/
 
+ENV PYTHONPATH="/app/Agent_1:/app"
+
 CMD ["python", "-m", "Agent_1.agent1"]
