@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════════
-# IntelliOps : pipeline CI (INTELLIOPS-34) : Build et Run
+# IntelliOps : pipeline CI (INTELLIOPS-34) : Build, Qualité et Run
 # ═══════════════════════════════════════════════════════════
 
 workflow:
@@ -20,6 +20,7 @@ default:
 
 stages:
   - build
+  - quality
   - run
 
 # ═══════════════════════════════════════════════════════════
@@ -130,3 +131,23 @@ stages:
         sleep 2
       done
     - kill $PREVIEW_PID
+
+# ═══════════════════════════════════════════════════════════
+# PHASE QUALITÉ : analyse statique SonarQube Cloud
+# ═══════════════════════════════════════════════════════════
+
+"SonarQube - Analyse":
+  stage: quality
+  image:
+    name: sonarsource/sonar-scanner-cli:11
+    entrypoint: [""]
+  needs: []
+  timeout: 15 minutes
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    - sonar-scanner
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+  allow_failure: true
