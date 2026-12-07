@@ -1,3 +1,15 @@
 {
-    "User": true
+    "User": true,
+    "Identity": true,
+    "Projects": true,
+    "Sources": true,
+    "Incidents": true,
+    "Rules": true,
+    "Events": true,
+    "Knowledge": true,
+    "Analysis": true,
+    "Actions": true,
+    "Notifications": true,
+    "Audit": true,
+    "Shared": true
 }
