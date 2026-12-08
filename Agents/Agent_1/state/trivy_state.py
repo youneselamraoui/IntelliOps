@@ -1,12 +1,8 @@
-
 import json
 from pathlib import Path
-
-
 class TrivyState:
 
     def __init__(self):
-
         self.file_path = (
             Path(__file__).resolve().parent.parent
             / "data"

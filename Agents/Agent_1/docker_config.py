@@ -1,27 +1,21 @@
 import os
 from dotenv import load_dotenv
 
-
 def get_docker_config():
     # Charger les variables du fichier .env
     load_dotenv()
-
-    connection_type = os.getenv(
-        "DOCKER_CONNECTION_TYPE", "local"
-    ).lower()
+    connection_type = os.getenv( "DOCKER_CONNECTION_TYPE", "local" ).lower()
 
     # Vérifier le mode choisi
     if connection_type not in [
             "local","registry","remote","dockerhub" ]:
         raise ValueError(
-            f"Unsupported Docker connection type: {connection_type}"
-        )
+            f"Unsupported Docker connection type: {connection_type}"  )
 
     config = {
         "connection_type": connection_type,
         "client_id": os.getenv("CLIENT_ID", "default"),
     }
-
     # Mode Registry
     if connection_type == "registry":
         gitlab_url = os.getenv("GITLAB_URL")
