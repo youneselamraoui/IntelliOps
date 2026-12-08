@@ -11,6 +11,10 @@ services:
     volumes:
       - ./Agent_1:/app/Agent_1
       - ./shared:/app/shared
+    env_file:
+      - ./.env
+    networks:
+      - intelliops-network
     restart: unless-stopped
 
   agent2:
@@ -36,3 +40,7 @@ services:
       - ./Agent_3:/app/Agent_3
       - ./shared:/app/shared
     restart: unless-stopped
+
+networks:
+  intelliops-network:
+    driver: bridge

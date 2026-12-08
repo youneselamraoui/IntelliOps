@@ -1,0 +1,15 @@
+{
+    "clients": [
+        {
+            "client_id": "client_test",
+            "platform": "cloud",
+            "url": "https://sonarcloud.io",
+            "token": "${SONARQUBE_TOKEN}",
+            "organization": "${SONARQUBE_ORGANIZATION}",
+            "projects": [
+                "${SONARQUBE_PROJECT_KEY}"
+            ],
+            "environment": "development"
+        }
+    ]
+}
