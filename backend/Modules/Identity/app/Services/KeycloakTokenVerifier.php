@@ -4,6 +4,7 @@ namespace Modules\Identity\Services;
 
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use UnexpectedValueException;
 
@@ -14,9 +15,12 @@ class KeycloakTokenVerifier
         // 1. Construire l'adresse de base du realm
         $base = config('services.keycloak.url') . '/realms/' . config('services.keycloak.realm');
 
-        // 2. Télécharger les clés publiques de Keycloak
-        $reponse = Http::get($base . '/protocol/openid-connect/certs')->throw();
-        $cles = JWK::parseKeySet($reponse->json(), 'RS256');
+        // 2. Récupérer les clés publiques, en passant par le cache
+        $jwks = Cache::remember('keycloak.jwks', 3600, function () use ($base) {
+            return Http::get($base . '/protocol/openid-connect/certs')->throw()->json();
+        });
+
+        $cles = JWK::parseKeySet($jwks, 'RS256');
 
         // 3. Vérifier la signature et la date d'expiration
         $contenu = JWT::decode($jeton, $cles);

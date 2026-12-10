@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\User;
+use Modules\Identity\Models\Utilisateur;
 
 return [
 
@@ -37,12 +38,17 @@ return [
     |
     */
 
-    'guards' => [
-        'web' => [
-            'driver' => 'session',
-            'provider' => 'users',
-        ],
+'guards' => [
+    'web' => [
+        'driver' => 'session',
+        'provider' => 'users',
     ],
+
+    'identity' => [
+        'driver' => 'session',
+        'provider' => 'utilisateurs',
+    ],
+],
 
     /*
     |--------------------------------------------------------------------------
@@ -61,17 +67,17 @@ return [
     |
     */
 
-    'providers' => [
-        'users' => [
-            'driver' => 'eloquent',
-            'model' => env('AUTH_MODEL', User::class),
-        ],
-
-        // 'users' => [
-        //     'driver' => 'database',
-        //     'table' => 'users',
-        // ],
+'providers' => [
+    'users' => [
+        'driver' => 'eloquent',
+        'model' => env('AUTH_MODEL', User::class),
     ],
+
+    'utilisateurs' => [
+        'driver' => 'eloquent',
+        'model' => Utilisateur::class,
+    ],
+],
 
     /*
     |--------------------------------------------------------------------------

@@ -10,8 +10,11 @@
         "firebase/php-jwt": "^7.2",
         "laravel/framework": "^12.0",
         "laravel/sanctum": "^4.0",
+        "laravel/socialite": "^5.33",
         "laravel/tinker": "^2.10.1",
         "nwidart/laravel-modules": "^12.0",
+        "socialiteproviders/manager": "^4.9",
+        "socialiteproviders/openidconnect": "^1.0",
         "wikimedia/composer-merge-plugin": "^2.1"
     },
     "require-dev": {

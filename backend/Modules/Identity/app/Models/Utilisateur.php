@@ -2,9 +2,9 @@
 
 namespace Modules\Identity\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Auth\User as Authenticatable;
 
-class Utilisateur extends Model
+class Utilisateur extends Authenticatable
 {
     protected $table = 'utilisateurs';
 
@@ -22,4 +22,14 @@ class Utilisateur extends Model
         'actif' => 'boolean',
         'derniere_connexion' => 'datetime',
     ];
+
+    public function estAdminGlobal(): bool
+{
+    return $this->actif && $this->admin_global;
+}
+
+public function estActif(): bool
+{
+    return $this->actif;
+}
 }

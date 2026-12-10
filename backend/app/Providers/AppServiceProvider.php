@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Event;
+use SocialiteProviders\Manager\SocialiteWasCalled;
+use SocialiteProviders\OpenIDConnect\OpenIDConnectExtendSocialite;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -17,8 +20,11 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Bootstrap any application services.
      */
-    public function boot(): void
-    {
-        //
-    }
+public function boot(): void
+{
+    Event::listen(
+        SocialiteWasCalled::class,
+        [OpenIDConnectExtendSocialite::class, 'handle']
+    );
+}
 }

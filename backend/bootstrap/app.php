@@ -12,9 +12,16 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-    $middleware->alias([
-        'keycloak' => \Modules\Identity\Http\Middleware\AuthentifierKeycloak::class,
-    ]);
+$middleware->alias([
+    'keycloak' =>
+        \Modules\Identity\Http\Middleware\AuthentifierKeycloak::class,
+
+    'identity.session' =>
+        \Modules\Identity\Http\Middleware\AuthentifierSession::class,
+
+    'identity.admin' =>
+        \Modules\Identity\Http\Middleware\AdministrateurGlobal::class,
+]);
 })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
