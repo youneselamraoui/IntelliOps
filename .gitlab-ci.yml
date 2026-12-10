@@ -1,5 +1,5 @@
 # ═══════════════════════════════════════════════════════════
-# IntelliOps : pipeline CI (INTELLIOPS-34) : Build, Qualité et Run
+# IntelliOps : pipeline CI (INTELLIOPS-34) : Build, Qualité, Sécurité et Run
 # ═══════════════════════════════════════════════════════════
 
 workflow:
@@ -21,6 +21,7 @@ default:
 stages:
   - build
   - quality
+  - security
   - run
 
 # ═══════════════════════════════════════════════════════════
@@ -133,7 +134,7 @@ stages:
     - kill $PREVIEW_PID
 
 # ═══════════════════════════════════════════════════════════
-# PHASE QUALITÉ : analyse statique SonarQube Cloud
+# PHASE 3 : analyse statique SonarQube Cloud
 # ═══════════════════════════════════════════════════════════
 
 "SonarQube - Analyse":
@@ -147,6 +148,63 @@ stages:
     GIT_DEPTH: "0"
   script:
     - sonar-scanner
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+  allow_failure: true
+
+# ═══════════════════════════════════════════════════════════
+# PHASE 4 : SÉCURITÉ (Trivy : dépendances)
+# ═══════════════════════════════════════════════════════════
+
+"Trivy - Scan dépendances":
+  stage: security
+  image:
+    name: aquasec/trivy:0.58.0
+    entrypoint: [""]
+  needs: []
+  timeout: 10 minutes
+  script:
+    - trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 0 --format table --output trivy-report.txt .
+    - cat trivy-report.txt
+  artifacts:
+    when: always
+    paths:
+      - trivy-report.txt
+    expire_in: 1 week
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
+  allow_failure: true
+
+# ═══════════════════════════════════════════════════════════
+# PHASE 4 : SÉCURITÉ (OWASP ZAP : test dynamique DAST)
+# ═══════════════════════════════════════════════════════════
+
+"OWASP ZAP - Scan web":
+  stage: security
+  image:
+    name: ghcr.io/zaproxy/zaproxy:stable
+    entrypoint: [""]
+  needs: ["Frontend - Build"]
+  timeout: 10 minutes
+  cache:
+    key: frontend-$CI_COMMIT_SHA
+    policy: pull
+    paths:
+      - frontend/node_modules/
+      - frontend/dist/
+  script:
+    - python3 -m http.server 4173 --directory "$CI_PROJECT_DIR/frontend/dist" &
+    - sleep 3
+    - mkdir -p /zap/wrk
+    - zap-baseline.py -t http://127.0.0.1:4173 -r zap-report.html -I
+    - cp /zap/wrk/zap-report.html "$CI_PROJECT_DIR/zap-report.html"
+  artifacts:
+    when: always
+    paths:
+      - zap-report.html
+    expire_in: 1 week
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
     - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
