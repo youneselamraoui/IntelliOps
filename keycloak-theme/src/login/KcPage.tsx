@@ -5,6 +5,7 @@ import { useI18n } from "./i18n";
 import DefaultPage from "keycloakify/login/DefaultPage";
 import Template from "keycloakify/login/Template";
 const Login = lazy(() => import("./pages/Login"));
+const LoginResetPassword = lazy(() => import("./pages/LoginResetPassword"));
 const UserProfileFormFields = lazy(
     () => import("keycloakify/login/UserProfileFormFields")
 );
@@ -22,6 +23,8 @@ export default function KcPage(props: { kcContext: KcContext }) {
                                 switch (kcContext.pageId) {
                     case "login.ftl":
                         return <Login kcContext={kcContext} />;
+                    case "login-reset-password.ftl":
+                        return <LoginResetPassword kcContext={kcContext} />;
                     default:
                         return (
                             <DefaultPage
