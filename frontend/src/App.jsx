@@ -1,24 +1,48 @@
-import keycloak from "./keycloak";
+import { useEffect, useState } from "react";
+import { getCurrentUser, login, LOGOUT_URL } from "./api/auth";
 import Incidents from "./pages/Incidents/Incidents";
 import Button from "./components/ui/Button/Button";
 
 function App() {
-  const username = keycloak.tokenParsed?.preferred_username;
-  const isAdmin = keycloak.hasRealmRole("admin");
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  function handleLogout() {
-    keycloak.logout({ redirectUri: window.location.origin });
+  useEffect(() => {
+    getCurrentUser()
+      .then((currentUser) => {
+        if (currentUser === null) {
+          login(); // personne n'est connecté → on part vers Keycloak
+          return;
+        }
+        setUser(currentUser);
+        setLoading(false);
+      })
+      .catch((err) => {
+        setError(`Impossible de contacter le backend : ${err.message}`);
+        setLoading(false);
+      });
+  }, []);
+
+  if (error) {
+    return <p style={{ padding: 40 }}>{error}</p>;
+  }
+
+  if (loading) {
+    return <p style={{ padding: 40 }}>Chargement…</p>;
   }
 
   return (
     <>
       <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, padding: "16px 48px 0" }}>
         <span>
-          Bonjour <b>{username}</b> {isAdmin && "(admin)"}
+          Bonjour <b>{user.nom}</b> {user.admin_global && "(admin)"}
         </span>
-        <Button variant="secondary" onClick={handleLogout}>
-          Se déconnecter
-        </Button>
+        <form method="post" action={LOGOUT_URL}>
+          <Button type="submit" variant="secondary">
+            Se déconnecter
+          </Button>
+        </form>
       </div>
 
       <Incidents />
