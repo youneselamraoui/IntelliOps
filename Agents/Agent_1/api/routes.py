@@ -53,23 +53,19 @@ async def ingest(request: Request):
 
     event_store.add_events(normalized_events)
 
-    serialized_events = [
-        serialize_event(event)
-        for event in normalized_events
-    ]
+    normalized_count = len(normalized_events)
+    total_stored = event_store.get_events_count()
 
     print(
         f"[AGENT 1] Received: {len(records)} | "
-        f"Normalized: {len(serialized_events)} | "
-        f"Stored: {event_store.get_events_count()}"
+        f"Normalized: {normalized_count} | "
+        f"Stored: {total_stored}"
     )
 
     return {
         "status": "success",
         "received": len(records),
-        "normalized": len(serialized_events),
-        "total_stored": event_store.get_events_count(),
-        "events": serialized_events
+        "normalized": normalized_count
     }
 
 

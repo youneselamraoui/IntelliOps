@@ -21,95 +21,139 @@ class DockerNormalizer:
         return []
 
     
+    @staticmethod
+    def _split_json_objects(text):
+        """
+        Fluent Bit peut parfois regrouper plusieurs événements Docker dans
+        un seul champ "message" (objets JSON collés les uns aux autres).
+        On les décode un par un au lieu de tout rejeter ("Extra data").
+        """
+        decoder = json.JSONDecoder()
+        text = text.strip()
+        objects = []
+        index = 0
+
+        while index < len(text):
+            obj, index = decoder.raw_decode(text, index)
+            objects.append(obj)
+
+            while index < len(text) and text[index].isspace():
+                index += 1
+
+        return objects
+
     def normalize_docker_event(self, record):
         """
-        Transforme un événement brut Docker en Event standard.
+        Transforme un ou plusieurs événements bruts Docker en Event standard.
         """
 
         try:
-            # 1. Décoder le JSON imbriqué
-            docker_event = json.loads(record["message"])
-            # 2. Extraire les informations principales
-            action = docker_event.get("Action", "unknown")
-            event_object = docker_event.get("Type", "unknown")
-
-            actor = docker_event.get("Actor", {})
-            actor_id = actor.get("ID", "unknown")
-            attributes = actor.get("Attributes", {})
-
-            container_name = attributes.get("name", "unknown")
-            service = attributes.get( "com.docker.compose.service", container_name )
-            # 3. Déterminer la date de l'événement
-            event_timestamp = docker_event.get("time")
-
-            if event_timestamp is not None:
-                timestamp = datetime.fromtimestamp(
-                    event_timestamp,
-                    tz=timezone.utc )
-            else:
-                timestamp = datetime.fromtimestamp(
-                    float(record["timestamp"]),
-                    tz=timezone.utc )
-            # 4. Déterminer le type et la gravité
-            action_name = action.split(":")[0]
-
-            severity_mapping = {
-                "start": "INFO",
-                "stop": "MEDIUM",
-                "die": "HIGH",
-                "destroy": "MEDIUM",
-                "oom": "CRITICAL",
-                "kill": "HIGH",
-                "create": "INFO",
-                "restart": "MEDIUM"
-            }
-
-            severity = severity_mapping.get(  action_name, "INFO" )
-
-            event_type = (
-                f"DOCKER_{event_object.upper()}_"
-                f"{action_name.upper()}" )
-
-            # 5. Construire le message
-            message = (
-                f"Docker {event_object} '{container_name}' "
-                f"triggered action '{action}'." )
-
-            # 6. Construire l'événement standard
-            event = Event(
-                id=(
-                    f"docker-{actor_id[:12]}-"
-                    f"{action_name}-{event_timestamp or record['timestamp']}"
-                ),
-
-                timestamp=timestamp,
-                source="DOCKER",
-                component=service,
-                environment="unknown",
-                event_type=event_type,
-                severity=severity,
-                message=message,
-                status="NEW",
-
-                details={
-                    "docker_object": event_object,
-                    "action": action,
-                    "container_id": actor_id,
-                    "container_name": container_name,
-                    "service": service,
-                    "attributes": attributes,
-                    "raw_event": docker_event
-                }
-            )
-
-            return [event]
-
+            docker_events = self._split_json_objects(record["message"])
         except (ValueError, KeyError, TypeError) as error:
             print(f"[DOCKER NORMALIZER] Event parsing failed: {error}")
             return []
 
+        events = []
 
-    
+        for docker_event in docker_events:
+
+            if not isinstance(docker_event, dict):
+                continue
+
+            try:
+                events.append(
+                    self._build_docker_event(docker_event, record)
+                )
+            except (ValueError, KeyError, TypeError) as error:
+                print(f"[DOCKER NORMALIZER] Event parsing failed: {error}")
+
+        return events
+
+    def _build_docker_event(self, docker_event, record):
+
+        action = docker_event.get("Action", "unknown")
+        event_object = docker_event.get("Type", "unknown")
+
+        actor = docker_event.get("Actor", {})
+        actor_id = actor.get("ID", "unknown")
+        attributes = actor.get("Attributes", {})
+
+        container_name = attributes.get("name", "unknown")
+        service = attributes.get(
+            "com.docker.compose.service", container_name
+        )
+
+        # Date de l'événement
+        event_timestamp = docker_event.get("time")
+
+        if event_timestamp is not None:
+            timestamp = datetime.fromtimestamp(
+                event_timestamp, tz=timezone.utc
+            )
+        else:
+            timestamp = datetime.fromtimestamp(
+                float(record["timestamp"]), tz=timezone.utc
+            )
+
+        # Type et gravité
+        action_name = action.split(":")[0].strip()
+        exit_code = attributes.get("exitCode")
+        signal = attributes.get("signal")
+
+        severity_mapping = {
+            "start": "INFO",
+            "stop": "MEDIUM",
+            "destroy": "MEDIUM",
+            "oom": "CRITICAL",
+            "create": "INFO",
+            "restart": "MEDIUM"
+        }
+
+        if action_name == "die":
+            # code 0 = arrêt normal
+            severity = "INFO" if exit_code == "0" else "HIGH"
+        elif action_name == "kill":
+            # signal 3 (SIGQUIT) / 15 (SIGTERM) = arrêt propre demandé
+            severity = "INFO" if signal in ("3", "15") else "HIGH"
+        elif action_name == "health_status":
+            severity = "HIGH" if "unhealthy" in action else "INFO"
+        else:
+            severity = severity_mapping.get(action_name, "INFO")
+
+        event_type = (
+            f"DOCKER_{event_object.upper()}_"
+            f"{action_name.upper()}"
+        )
+
+        message = (
+            f"Docker {event_object} '{container_name}' "
+            f"triggered action '{action}'."
+        )
+
+        return Event(
+            id=(
+                f"docker-{actor_id[:12]}-"
+                f"{action_name}-{event_timestamp or record['timestamp']}"
+            ),
+            timestamp=timestamp,
+            source="DOCKER",
+            component=service,
+            environment="unknown",
+            event_type=event_type,
+            severity=severity,
+            message=message,
+            status="NEW",
+            details={
+                "docker_object": event_object,
+                "action": action,
+                "container_id": actor_id,
+                "container_name": container_name,
+                "service": service,
+                "attributes": attributes,
+                "raw_event": docker_event
+            }
+        )
+
     def normalize_docker_log(self, record):
         """
         Transforme un log brut de conteneur en Event standard.
@@ -260,4 +304,3 @@ class DockerNormalizer:
                 f"[DOCKER NORMALIZER] Metrics parsing failed: {error}"
             )
             return []
-
