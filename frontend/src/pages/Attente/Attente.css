@@ -1,0 +1,210 @@
+.attente-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 24px;
+  background: linear-gradient(160deg, #eef7f6, #f1effc);
+}
+
+/* ---- Logo en haut à gauche ---- */
+
+.attente-brand {
+  position: absolute;
+  top: 48px;
+  left: 64px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.attente-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.attente-brand-name {
+  font-size: 22px;
+  font-weight: 600;
+}
+
+/* ---- La carte ---- */
+
+.attente-card {
+  width: 100%;
+  max-width: 460px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 48px 44px 40px;
+  border-radius: 32px;
+  background: white;
+  box-shadow: 0 20px 60px rgba(20, 40, 60, 0.08);
+}
+
+.attente-icon {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 24px;
+  border-radius: 50%;
+  background: var(--purple-light);
+  color: var(--purple);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 8px #f6f5fd;
+}
+
+.attente-card h1 {
+  margin: 0;
+  font-size: 32px;
+  text-align: center;
+  letter-spacing: -0.02em;
+}
+
+.attente-subtitle {
+  margin: 12px 0 28px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* ---- L'équipe demandée ---- */
+
+.equipe-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 22px;
+  background: #f4f6f9;
+}
+
+.equipe-avatar {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--teal);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.equipe-text {
+  flex: 1;
+}
+
+.equipe-name {
+  font-weight: 600;
+}
+
+.equipe-admin {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.equipe-badge {
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--purple-light);
+  color: #5434cf;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ---- Les étapes ---- */
+
+.etapes {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.etape {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.etape-dot {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.etape-done {
+  background: var(--teal);
+  color: white;
+}
+
+.etape-current {
+  background: var(--purple-light);
+}
+
+.etape-current span {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--purple);
+}
+
+.etape-title {
+  font-weight: 600;
+}
+
+.etape-detail {
+  margin-top: 2px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* ---- Déconnexion ---- */
+
+.attente-logout {
+  display: block;
+  margin: 32px auto 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .attente-brand {
+    position: static;
+  }
+
+  .attente-page {
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  .attente-card {
+    padding: 36px 24px;
+  }
+}
