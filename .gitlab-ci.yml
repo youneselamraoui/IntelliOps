@@ -1,5 +1,6 @@
 # ═══════════════════════════════════════════════════════════
-# IntelliOps : pipeline CI (INTELLIOPS-34) : Build, Qualité, Sécurité et Run
+# IntelliOps : pipeline CI (INTELLIOPS-34)
+# Enchaînement : Build → Run → Qualité / Sécurité
 # ═══════════════════════════════════════════════════════════
 
 workflow:
@@ -20,12 +21,12 @@ default:
 
 stages:
   - build
+  - run
   - quality
   - security
-  - run
 
 # ═══════════════════════════════════════════════════════════
-# PHASE 1 : BUILD (Installation et compilation natifs)
+# PHASE 1 : BUILD
 # ═══════════════════════════════════════════════════════════
 
 "Backend - Build":
@@ -56,7 +57,7 @@ stages:
     - npm run build
 
 # ═══════════════════════════════════════════════════════════
-# PHASE 2 : RUN (Exécution, connectivité DB/pgvector & migrations)
+# PHASE 2 : RUN
 # ═══════════════════════════════════════════════════════════
 
 "Backend - Run":
@@ -84,7 +85,6 @@ stages:
       - backend/.env
   script:
     - cd backend
-    # 1. Attente connectivité PostgreSQL via PHP PDO (intervalle 2s, 15 essais max)
     - |
       TRIES=0
       until php -r "new PDO('pgsql:host=' . getenv('DB_HOST') . ';port=' . getenv('DB_PORT') . ';dbname=' . getenv('DB_DATABASE'), getenv('DB_USERNAME'), getenv('DB_PASSWORD'));" 2>/dev/null; do
@@ -92,10 +92,8 @@ stages:
         if [ "$TRIES" -ge 15 ]; then echo "Timeout PostgreSQL"; exit 1; fi
         sleep 2
       done
-    # 2. Activation de l'extension vector et exécution des migrations Laravel
     - php artisan tinker --execute="DB::statement('CREATE EXTENSION IF NOT EXISTS vector;');"
     - php artisan migrate --force
-    # 3. Démarrage du serveur et vérification HTTP (/up ou / sans erreur serveur 5xx)
     - php artisan --version
     - php artisan serve --host=127.0.0.1 --port=8000 &
     - SERVER_PID=$!
@@ -123,7 +121,6 @@ stages:
     - cd frontend
     - npx vite preview --host 127.0.0.1 --port 4173 &
     - PREVIEW_PID=$!
-    # Vérification HTTP avec intervalle (2s) et 5 essais max
     - |
       TRIES=0
       until wget -q -O /dev/null http://127.0.0.1:4173/; do
@@ -134,7 +131,7 @@ stages:
     - kill $PREVIEW_PID
 
 # ═══════════════════════════════════════════════════════════
-# PHASE 3 : analyse statique SonarQube Cloud
+# PHASE 3 : QUALITÉ (SonarQube Cloud : main, develop et MR vers l'une ou l'autre)
 # ═══════════════════════════════════════════════════════════
 
 "SonarQube - Analyse":
@@ -142,70 +139,99 @@ stages:
   image:
     name: sonarsource/sonar-scanner-cli:11
     entrypoint: [""]
-  needs: []
+  needs: ["Backend - Run", "Frontend - Run"]
   timeout: 15 minutes
   variables:
     GIT_DEPTH: "0"
   script:
     - sonar-scanner
   rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
-  allow_failure: true
+    - if: $CI_COMMIT_BRANCH == "main" || $CI_COMMIT_BRANCH == "develop"
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && ($CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main" || $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "develop")
 
 # ═══════════════════════════════════════════════════════════
-# PHASE 4 : SÉCURITÉ (Trivy : dépendances)
+# PHASE 4a : SÉCURITÉ - Trivy (runner shell de la VM, via docker run)
 # ═══════════════════════════════════════════════════════════
 
-"Trivy - Scan dépendances":
+"Trivy - Scan (VM)":
   stage: security
-  image:
-    name: aquasec/trivy:0.58.0
-    entrypoint: [""]
-  needs: []
-  timeout: 10 minutes
+  tags: [staging]
+  needs: ["Backend - Run", "Frontend - Run"]
+  timeout: 30 minutes
+  variables:
+    TRIVY_IMAGE: "aquasec/trivy:0.58.0"
+    TRIVY_EXIT_CODE: "0"   # passer à "1" pour bloquer sur HIGH/CRITICAL
   script:
-    - trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code 0 --format table --output trivy-report.txt .
-    - cat trivy-report.txt
+    - mkdir -p reports
+    - |
+      trivy() {
+        docker run --rm -v trivy_cache:/root/.cache/ -v "$PWD":/project:ro -w /project "$TRIVY_IMAGE" "$@"
+      }
+    # 1. Dépendances (composer.lock, package-lock.json)
+    - trivy fs --scanners vuln --severity HIGH,CRITICAL --exit-code "$TRIVY_EXIT_CODE" --format table . > reports/trivy-dependances.txt
+    # 2. Dockerfiles : mauvaises pratiques de configuration
+    - trivy config --exit-code "$TRIVY_EXIT_CODE" --format table ./backend > reports/trivy-config-backend.txt
+    - trivy config --exit-code "$TRIVY_EXIT_CODE" --format table ./frontend > reports/trivy-config-frontend.txt
+    # 3. Images Docker : construction, export, puis scan
+    - docker build --target production -t intelliops-backend:ci ./backend
+    - docker save -o backend.tar intelliops-backend:ci
+    - trivy image --input backend.tar --scanners vuln --severity HIGH,CRITICAL --exit-code "$TRIVY_EXIT_CODE" --format table > reports/trivy-image-backend.txt
+    - docker build --target production --build-arg VITE_API_URL=/api --build-arg VITE_KEYCLOAK_URL=http://localhost:8082 -t intelliops-frontend:ci ./frontend
+    - docker save -o frontend.tar intelliops-frontend:ci
+    - trivy image --input frontend.tar --scanners vuln --severity HIGH,CRITICAL --exit-code "$TRIVY_EXIT_CODE" --format table > reports/trivy-image-frontend.txt
+    - cat reports/*.txt
+  after_script:
+    - rm -f backend.tar frontend.tar
+    - docker image rm -f intelliops-backend:ci intelliops-frontend:ci || true
   artifacts:
     when: always
     paths:
-      - trivy-report.txt
+      - reports/
     expire_in: 1 week
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
-  allow_failure: true
 
 # ═══════════════════════════════════════════════════════════
-# PHASE 4 : SÉCURITÉ (OWASP ZAP : test dynamique DAST)
+# PHASE 4b : SÉCURITÉ - OWASP ZAP sur le BACKEND (runner shell de la VM)
 # ═══════════════════════════════════════════════════════════
 
-"OWASP ZAP - Scan web":
+"OWASP ZAP - Scan backend (VM)":
   stage: security
-  image:
-    name: ghcr.io/zaproxy/zaproxy:stable
-    entrypoint: [""]
-  needs: ["Frontend - Build"]
-  timeout: 10 minutes
-  cache:
-    key: frontend-$CI_COMMIT_SHA
-    policy: pull
-    paths:
-      - frontend/node_modules/
-      - frontend/dist/
+  tags: [staging]
+  needs: ["Trivy - Scan (VM)"]
+  timeout: 25 minutes
+  variables:
+    ZAP_NET: "zapnet-${CI_JOB_ID}"
+    DB_CT: "zapdb-${CI_JOB_ID}"
+    BACK_CT: "zapback-${CI_JOB_ID}"
   script:
-    - python3 -m http.server 4173 --directory "$CI_PROJECT_DIR/frontend/dist" &
-    - sleep 3
-    - mkdir -p /zap/wrk
-    - zap-baseline.py -t http://127.0.0.1:4173 -r zap-report.html -I
-    - cp /zap/wrk/zap-report.html "$CI_PROJECT_DIR/zap-report.html"
+    - docker network create "$ZAP_NET"
+    # 1. Base PostgreSQL + pgvector temporaire
+    - docker run -d --name "$DB_CT" --network "$ZAP_NET" --network-alias postgres -e POSTGRES_DB=intelliops_test -e POSTGRES_USER=intelliops -e POSTGRES_PASSWORD=intelliops_ci_password pgvector/pgvector:pg16
+    - sleep 10
+    # 2. Backend Laravel temporaire (le dossier backend est copié, rien n'est écrit dans le dépôt)
+    - |
+      docker run -d --name "$BACK_CT" --network "$ZAP_NET" --network-alias backend \
+        --user root --entrypoint sh \
+        -e DB_CONNECTION=pgsql -e DB_HOST=postgres -e DB_PORT=5432 \
+        -e DB_DATABASE=intelliops_test -e DB_USERNAME=intelliops -e DB_PASSWORD=intelliops_ci_password \
+        -v "$PWD/backend":/src:ro \
+        serversideup/php:8.4-cli \
+        -c "cp -r /src /app && cd /app && cp .env.example .env && composer install --no-interaction --prefer-dist && php artisan key:generate --force && php artisan tinker --execute=\"DB::statement('CREATE EXTENSION IF NOT EXISTS vector;');\" && php artisan migrate --force && php artisan serve --host=0.0.0.0 --port=8000"
+    # 3. Attente du backend
+    - |
+      TRIES=0
+      until docker exec "$BACK_CT" curl -s -o /dev/null http://127.0.0.1:8000/up; do
+        TRIES=$((TRIES + 1))
+        if [ "$TRIES" -ge 60 ]; then echo "Backend non disponible"; docker logs "$BACK_CT"; exit 1; fi
+        sleep 5
+      done
+    # 4. Scan ZAP passif du backend
+    - mkdir -p zap-out && chmod 777 zap-out
+    - docker run --rm --network "$ZAP_NET" -v "$PWD/zap-out":/zap/wrk:rw ghcr.io/zaproxy/zaproxy:2.17.0 zap-baseline.py -t "http://backend:8000" -r zap-report.html -I
+  after_script:
+    - docker rm -f "$BACK_CT" "$DB_CT" || true
+    - docker network rm "$ZAP_NET" || true
   artifacts:
     when: always
     paths:
-      - zap-report.html
+      - zap-out/zap-report.html
     expire_in: 1 week
-  rules:
-    - if: $CI_COMMIT_BRANCH == "main"
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"
-  allow_failure: true
