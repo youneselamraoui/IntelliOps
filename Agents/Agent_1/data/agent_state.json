@@ -7,7 +7,7 @@
       "branches": [],
       "platform": "github",
       "registered_at": "2026-12-08T20:19:58Z",
-      "cursor": "2026-12-10T23:41:04Z",
+      "cursor": "2026-12-12T02:52:10Z",
       "processed_runs": [
         "48152598010:1",
         "48153616869:1",
@@ -17,7 +17,8 @@
         "48417817268:1",
         "48425531426:1",
         "48427080220:1",
-        "48428042893:1"
+        "48428042893:1",
+        "48921185310:1"
       ],
       "events": [
         {
@@ -313,9 +314,74 @@
               "CVE-2026-136270 libc-bin 2.41-12+deb13u5 -> 2.41-12+deb13u6"
             ]
           }
+        },
+        {
+          "id": "ministatus-docker-job-150460515015",
+          "timestamp": "2026-12-12T02:50:41Z",
+          "source": "github",
+          "component": "build-scan",
+          "environment": "ci",
+          "event_type": "build_success",
+          "severity": "info",
+          "message": "Job build-scan : réussi",
+          "status": "closed",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48921185310,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48921185310/job/150460515015",
+            "error_lines": []
+          }
+        },
+        {
+          "id": "ministatus-docker-trivy-48921185310",
+          "timestamp": "2026-12-12T02:51:21Z",
+          "source": "trivy",
+          "component": "ministatus:ci",
+          "environment": "ci",
+          "event_type": "trivy_vulnerabilities",
+          "severity": "high",
+          "message": "Trivy : 0 critiques, 56 élevées",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48921185310,
+            "error_lines": [
+              "CVE-2026-76642 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78408 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78409 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78410 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-54369 libacl1 2.3.2-2+b1 -> pas de correctif",
+              "CVE-2026-76642 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78408 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78409 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78410 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-136270 libc-bin 2.41-12+deb13u5 -> 2.41-12+deb13u6"
+            ]
+          }
+        },
+        {
+          "id": "ministatus-docker-zap-48921185310",
+          "timestamp": "2026-12-12T02:51:25Z",
+          "source": "owasp_zap",
+          "component": "http://localhost:5000",
+          "environment": "ci",
+          "event_type": "owasp_zap_alerts",
+          "severity": "medium",
+          "message": "ZAP : 0 élevées, 1 moyennes",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48921185310,
+            "error_lines": [
+              "MEDIUM : Content Security Policy (CSP) Header Not Set (1 URL)"
+            ]
+          }
         }
       ],
-      "last_check": "2026-12-10T23:41:04Z",
+      "last_check": "2026-12-12T02:52:10Z",
       "last_error": null
     }
   }

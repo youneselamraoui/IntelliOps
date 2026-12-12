@@ -2297,6 +2297,832 @@
         "truncated": false
       },
       "sonarqube_error": null
+    },
+    {
+      "project_id": "ministatus-docker",
+      "platform": "github",
+      "repo_url": "https://github.com/youneselamraoui/ministatus-docker",
+      "run_id": 48921185310,
+      "attempt": 1,
+      "name": "Docker CI",
+      "branch": "main",
+      "commit_sha": "04bec31f6d38490a10d45fb4872106efb8add6f0",
+      "commit_message": "Update README.md",
+      "author": "youneselamraoui",
+      "trigger": "push",
+      "status": "success",
+      "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48921185310",
+      "created_at": "2026-12-12T02:46:21Z",
+      "started_at": "2026-12-12T02:46:21Z",
+      "finished_at": "2026-12-12T02:50:41Z",
+      "duration_s": 260,
+      "collected_at": "2026-12-12T02:51:25Z",
+      "summary": {
+        "jobs_total": 2,
+        "jobs_failed": 0,
+        "failed_categories": [],
+        "sonarqube_findings": 0,
+        "trivy_critical": 0,
+        "trivy_high": 56,
+        "zap_high": 0,
+        "zap_medium": 1
+      },
+      "jobs": [
+        {
+          "id": 150460515015,
+          "name": "build-scan",
+          "stage": null,
+          "status": "success",
+          "category": null,
+          "failed_step": null,
+          "failure_reason": null,
+          "allow_failure": null,
+          "started_at": "2026-12-12T02:46:24Z",
+          "finished_at": "2026-12-12T02:50:41Z",
+          "duration_s": 257,
+          "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48921185310/job/150460515015",
+          "steps": [
+            {
+              "name": "Set up job",
+              "status": "success",
+              "duration_s": 3
+            },
+            {
+              "name": "Build hadolint/hadolint-action@v3.1.0",
+              "status": "success",
+              "duration_s": 2
+            },
+            {
+              "name": "Run actions/checkout@v4",
+              "status": "success",
+              "duration_s": 1
+            },
+            {
+              "name": "Lint du Dockerfile",
+              "status": "success",
+              "duration_s": 1
+            },
+            {
+              "name": "Build de l'image",
+              "status": "success",
+              "duration_s": 5
+            },
+            {
+              "name": "Tests dans le conteneur",
+              "status": "success",
+              "duration_s": 1
+            },
+            {
+              "name": "Rapport Trivy (JSON)",
+              "status": "success",
+              "duration_s": 12
+            },
+            {
+              "name": "Telecharger le modele HTML Trivy",
+              "status": "success",
+              "duration_s": 0
+            },
+            {
+              "name": "Rapport Trivy (HTML)",
+              "status": "success",
+              "duration_s": 15
+            },
+            {
+              "name": "Resume dans la page du run",
+              "status": "success",
+              "duration_s": 0
+            },
+            {
+              "name": "Publier les rapports Trivy",
+              "status": "success",
+              "duration_s": 1
+            },
+            {
+              "name": "Demarrer l'application pour ZAP",
+              "status": "success",
+              "duration_s": 6
+            },
+            {
+              "name": "Autoriser l'ecriture des rapports ZAP",
+              "status": "success",
+              "duration_s": 0
+            },
+            {
+              "name": "Scan OWASP ZAP (baseline)",
+              "status": "success",
+              "duration_s": 184
+            },
+            {
+              "name": "Publier les rapports ZAP",
+              "status": "success",
+              "duration_s": 1
+            },
+            {
+              "name": "Arreter l'application",
+              "status": "success",
+              "duration_s": 0
+            },
+            {
+              "name": "Quality gate (HIGH et CRITICAL)",
+              "status": "success",
+              "duration_s": 12
+            },
+            {
+              "name": "Post Quality gate (HIGH et CRITICAL)",
+              "status": "success",
+              "duration_s": 5
+            },
+            {
+              "name": "Post Rapport Trivy (HTML)",
+              "status": "success",
+              "duration_s": 3
+            },
+            {
+              "name": "Post Rapport Trivy (JSON)",
+              "status": "success",
+              "duration_s": 2
+            },
+            {
+              "name": "Post Run actions/checkout@v4",
+              "status": "success",
+              "duration_s": 0
+            },
+            {
+              "name": "Complete job",
+              "status": "success",
+              "duration_s": 0
+            }
+          ],
+          "errors": [],
+          "log_tail": []
+        },
+        {
+          "id": 150461926818,
+          "name": "publish",
+          "stage": null,
+          "status": "skipped",
+          "category": null,
+          "failed_step": null,
+          "failure_reason": null,
+          "allow_failure": null,
+          "started_at": "2026-12-12T02:50:41Z",
+          "finished_at": "2026-12-12T02:50:41Z",
+          "duration_s": 0,
+          "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48921185310/job/150461926818",
+          "steps": [],
+          "errors": [],
+          "log_tail": []
+        }
+      ],
+      "sonarqube": [],
+      "trivy": {
+        "image": "ministatus:ci",
+        "counts": {
+          "CRITICAL": 0,
+          "HIGH": 56,
+          "MEDIUM": 93,
+          "LOW": 91,
+          "UNKNOWN": 17
+        },
+        "vulnerabilities": [
+          {
+            "id": "CVE-2026-76642",
+            "severity": "HIGH",
+            "package": "bsdutils",
+            "installed_version": "1:2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "id": "CVE-2026-78408",
+            "severity": "HIGH",
+            "package": "bsdutils",
+            "installed_version": "1:2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "id": "CVE-2026-78409",
+            "severity": "HIGH",
+            "package": "bsdutils",
+            "installed_version": "1:2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "id": "CVE-2026-78410",
+            "severity": "HIGH",
+            "package": "bsdutils",
+            "installed_version": "1:2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "id": "CVE-2026-54369",
+            "severity": "HIGH",
+            "package": "libacl1",
+            "installed_version": "2.3.2-2+b1",
+            "fixed_version": null,
+            "title": "acl: Symlink traversal privilege escalation via libacl functions",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-54369"
+          },
+          {
+            "id": "CVE-2026-76642",
+            "severity": "HIGH",
+            "package": "libblkid1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "id": "CVE-2026-78408",
+            "severity": "HIGH",
+            "package": "libblkid1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "id": "CVE-2026-78409",
+            "severity": "HIGH",
+            "package": "libblkid1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "id": "CVE-2026-78410",
+            "severity": "HIGH",
+            "package": "libblkid1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "id": "CVE-2026-136270",
+            "severity": "HIGH",
+            "package": "libc-bin",
+            "installed_version": "2.41-12+deb13u5",
+            "fixed_version": "2.41-12+deb13u6",
+            "title": "glibc: Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET environment variable",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-136270"
+          },
+          {
+            "id": "CVE-2026-136270",
+            "severity": "HIGH",
+            "package": "libc6",
+            "installed_version": "2.41-12+deb13u5",
+            "fixed_version": "2.41-12+deb13u6",
+            "title": "glibc: Privilege escalation in AT_SECURE programs using OUTPUT_CHARSET environment variable",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-136270"
+          },
+          {
+            "id": "CVE-2026-76642",
+            "severity": "HIGH",
+            "package": "liblastlog2-2",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "id": "CVE-2026-78408",
+            "severity": "HIGH",
+            "package": "liblastlog2-2",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "id": "CVE-2026-78409",
+            "severity": "HIGH",
+            "package": "liblastlog2-2",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "id": "CVE-2026-78410",
+            "severity": "HIGH",
+            "package": "liblastlog2-2",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "id": "CVE-2026-76642",
+            "severity": "HIGH",
+            "package": "libmount1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "id": "CVE-2026-78408",
+            "severity": "HIGH",
+            "package": "libmount1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "id": "CVE-2026-78409",
+            "severity": "HIGH",
+            "package": "libmount1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "id": "CVE-2026-78410",
+            "severity": "HIGH",
+            "package": "libmount1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "id": "CVE-2025-69720",
+            "severity": "HIGH",
+            "package": "libncursesw6",
+            "installed_version": "6.5+20250216-2",
+            "fixed_version": null,
+            "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2025-69720"
+          },
+          {
+            "id": "CVE-2026-76642",
+            "severity": "HIGH",
+            "package": "libsmartcols1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "id": "CVE-2026-78408",
+            "severity": "HIGH",
+            "package": "libsmartcols1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "id": "CVE-2026-78409",
+            "severity": "HIGH",
+            "package": "libsmartcols1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "id": "CVE-2026-78410",
+            "severity": "HIGH",
+            "package": "libsmartcols1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "id": "CVE-2026-119373",
+            "severity": "HIGH",
+            "package": "libsqlite3-0",
+            "installed_version": "3.46.1-7+deb13u2",
+            "fixed_version": null,
+            "title": "sqlite: sqlite: Denial of service via heap-based buffer overflow in FTS5",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-119373"
+          },
+          {
+            "id": "CVE-2026-119374",
+            "severity": "HIGH",
+            "package": "libsqlite3-0",
+            "installed_version": "3.46.1-7+deb13u2",
+            "fixed_version": null,
+            "title": "sqlite: sqlite: Arbitrary code execution via corrupted FTS5 index",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-119374"
+          },
+          {
+            "id": "CVE-2026-119379",
+            "severity": "HIGH",
+            "package": "libsqlite3-0",
+            "installed_version": "3.46.1-7+deb13u2",
+            "fixed_version": null,
+            "title": "sqlite: sqlite: Arbitrary code execution via crafted session changesets",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-119379"
+          },
+          {
+            "id": "CVE-2026-107494",
+            "severity": "HIGH",
+            "package": "libssl3t64",
+            "installed_version": "3.5.9-1~deb13u1",
+            "fixed_version": "3.5.10-1~deb13u1",
+            "title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-107494"
+          },
+          {
+            "id": "CVE-2026-124709",
+            "severity": "HIGH",
+            "package": "libssl3t64",
+            "installed_version": "3.5.9-1~deb13u1",
+            "fixed_version": "3.5.10-1~deb13u1",
+            "title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-124709"
+          },
+          {
+            "id": "CVE-2026-16742",
+            "severity": "HIGH",
+            "package": "libsystemd0",
+            "installed_version": "257.13-1~deb13u1",
+            "fixed_version": null,
+            "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-16742"
+          },
+          {
+            "id": "CVE-2025-69720",
+            "severity": "HIGH",
+            "package": "libtinfo6",
+            "installed_version": "6.5+20250216-2",
+            "fixed_version": null,
+            "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2025-69720"
+          },
+          {
+            "id": "CVE-2026-16742",
+            "severity": "HIGH",
+            "package": "libudev1",
+            "installed_version": "257.13-1~deb13u1",
+            "fixed_version": null,
+            "title": "systemd: systemd-homed: Local privilege escalation via missing home-record signature verification",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-16742"
+          },
+          {
+            "id": "CVE-2026-76642",
+            "severity": "HIGH",
+            "package": "libuuid1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "id": "CVE-2026-78408",
+            "severity": "HIGH",
+            "package": "libuuid1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "id": "CVE-2026-78409",
+            "severity": "HIGH",
+            "package": "libuuid1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "id": "CVE-2026-78410",
+            "severity": "HIGH",
+            "package": "libuuid1",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "id": "CVE-2026-124851",
+            "severity": "HIGH",
+            "package": "libzstd1",
+            "installed_version": "1.5.7+dfsg-1",
+            "fixed_version": "1.5.7+dfsg-1+deb13u1",
+            "title": "zstd: Zstandard Information Disclosure via Uninitialized Buffer",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-124851"
+          },
+          {
+            "id": "CVE-2026-76642",
+            "severity": "HIGH",
+            "package": "login",
+            "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "id": "CVE-2026-78408",
+            "severity": "HIGH",
+            "package": "login",
+            "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "id": "CVE-2026-78409",
+            "severity": "HIGH",
+            "package": "login",
+            "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "id": "CVE-2026-78410",
+            "severity": "HIGH",
+            "package": "login",
+            "installed_version": "1:4.16.0-2+really2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "id": "CVE-2026-76642",
+            "severity": "HIGH",
+            "package": "mount",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "id": "CVE-2026-78408",
+            "severity": "HIGH",
+            "package": "mount",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "id": "CVE-2026-78409",
+            "severity": "HIGH",
+            "package": "mount",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "id": "CVE-2026-78410",
+            "severity": "HIGH",
+            "package": "mount",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          },
+          {
+            "id": "CVE-2025-69720",
+            "severity": "HIGH",
+            "package": "ncurses-base",
+            "installed_version": "6.5+20250216-2",
+            "fixed_version": null,
+            "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2025-69720"
+          },
+          {
+            "id": "CVE-2025-69720",
+            "severity": "HIGH",
+            "package": "ncurses-bin",
+            "installed_version": "6.5+20250216-2",
+            "fixed_version": null,
+            "title": "ncurses: ncurses: Buffer overflow vulnerability may lead to arbitrary code execution.",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2025-69720"
+          },
+          {
+            "id": "CVE-2026-107494",
+            "severity": "HIGH",
+            "package": "openssl",
+            "installed_version": "3.5.9-1~deb13u1",
+            "fixed_version": "3.5.10-1~deb13u1",
+            "title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-107494"
+          },
+          {
+            "id": "CVE-2026-124709",
+            "severity": "HIGH",
+            "package": "openssl",
+            "installed_version": "3.5.9-1~deb13u1",
+            "fixed_version": "3.5.10-1~deb13u1",
+            "title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-124709"
+          },
+          {
+            "id": "CVE-2026-107494",
+            "severity": "HIGH",
+            "package": "openssl-provider-legacy",
+            "installed_version": "3.5.9-1~deb13u1",
+            "fixed_version": "3.5.10-1~deb13u1",
+            "title": "openssl: OpenSSL: Denial of Service via unbounded QUIC frame queueing",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-107494"
+          },
+          {
+            "id": "CVE-2026-124709",
+            "severity": "HIGH",
+            "package": "openssl-provider-legacy",
+            "installed_version": "3.5.9-1~deb13u1",
+            "fixed_version": "3.5.10-1~deb13u1",
+            "title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-124709"
+          },
+          {
+            "id": "CVE-2026-9538",
+            "severity": "HIGH",
+            "package": "perl-base",
+            "installed_version": "5.40.1-6+deb13u1",
+            "fixed_version": null,
+            "title": "perl-Archive-Tar: perl-Archive-Tar: Denial of Service via crafted tar header with large entry size",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-9538"
+          },
+          {
+            "id": "CVE-2026-76642",
+            "severity": "HIGH",
+            "package": "util-linux",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: failed external mount helper still runs privileged X-mount post-hooks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-76642"
+          },
+          {
+            "id": "CVE-2026-78408",
+            "severity": "HIGH",
+            "package": "util-linux",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: nsenter --join-cgroup leaks root cgroup migration authority",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78408"
+          },
+          {
+            "id": "CVE-2026-78409",
+            "severity": "HIGH",
+            "package": "util-linux",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: X-mount.subdir detached-tree resolution can escape via intermediate symlinks",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78409"
+          },
+          {
+            "id": "CVE-2026-78410",
+            "severity": "HIGH",
+            "package": "util-linux",
+            "installed_version": "2.41.5-0+deb13u1",
+            "fixed_version": null,
+            "title": "util-linux: util-linux: restricted bind mounts do not pin the source, allowing X-mount.owner/group/mode redirection",
+            "target": "ministatus:ci (debian 13.8)",
+            "url": "https://avd.aquasec.com/nvd/cve-2026-78410"
+          }
+        ],
+        "truncated": false
+      },
+      "zap": {
+        "version": "2.17.1",
+        "generated": "Sat, 12 Dec 2026 02:47:58",
+        "counts": {
+          "HIGH": 0,
+          "MEDIUM": 1,
+          "LOW": 1,
+          "INFO": 1
+        },
+        "alerts": [
+          {
+            "name": "Content Security Policy (CSP) Header Not Set",
+            "risk": "MEDIUM",
+            "risk_description": "Medium (High)",
+            "plugin_id": "10038",
+            "cwe": "693",
+            "wasc": "15",
+            "site": "http://localhost:5000",
+            "description": "Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that ",
+            "solution": "Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.",
+            "references": [
+              "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP",
+              "https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html",
+              "https://www.w3.org/TR/CSP/"
+            ],
+            "instance_count": 1,
+            "instances": [
+              {
+                "uri": "http://localhost:5000",
+                "method": "GET",
+                "param": "",
+                "evidence": ""
+              }
+            ]
+          },
+          {
+            "name": "Permissions Policy Header Not Set",
+            "risk": "LOW",
+            "risk_description": "Low (Medium)",
+            "plugin_id": "10063",
+            "cwe": "693",
+            "wasc": "15",
+            "site": "http://localhost:5000",
+            "description": "Permissions Policy Header is an added layer of security that helps to restrict from unauthorized access or usage of browser/client features by web resources. This policy ensures the user privacy by limiting or specifying the features of the browsers can be used by the web resources. Permissions Policy provides a set of standard HTTP headers that allow website owners to limit which features of brow",
+            "solution": "Ensure that your web server, application server, load balancer, etc. is configured to set the Permissions-Policy header.",
+            "references": [
+              "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Permissions-Policy",
+              "https://developer.chrome.com/blog/feature-policy/",
+              "https://scotthelme.co.uk/a-new-security-header-feature-policy/"
+            ],
+            "instance_count": 3,
+            "instances": [
+              {
+                "uri": "http://localhost:5000",
+                "method": "GET",
+                "param": "",
+                "evidence": ""
+              },
+              {
+                "uri": "http://localhost:5000/robots.txt",
+                "method": "GET",
+                "param": "",
+                "evidence": ""
+              },
+              {
+                "uri": "http://localhost:5000/sitemap.xml",
+                "method": "GET",
+                "param": "",
+                "evidence": ""
+              }
+            ]
+          }
+        ]
+      },
+      "sonarqube_error": null
     }
   ]
 }
