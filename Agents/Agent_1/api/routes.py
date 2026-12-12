@@ -1,114 +1,104 @@
-
+import re
+from collections import Counter
 from dataclasses import asdict
 
-from fastapi import APIRouter, Request, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
 
-from service.normalization_service import NormalizationService
+from service.ci_client import CIClient
 from service.event_store import EventStore
+from service.normalization_service import NormalizationService
+from service.scheduler import now
+from storage import repository
 
 router = APIRouter()
-
 normalization_service = NormalizationService()
-event_store = EventStore()
+event_store = EventStore()  # /ingest : en mémoire, à traiter plus tard
 
 
-def serialize_event(event):
-    event_data = asdict(event)
-    event_data["timestamp"] = event.timestamp.isoformat()
-    return event_data
+class NewProject(BaseModel):
+    name: str
+    repo_url: str
+    token_env: str
+    branches: list[str] = []
+    sonar_key: str = ""
 
 
 @router.get("/health")
-async def health():
-    return {
-        "status": "healthy",
-        "agent": "Agent 1"
-    }
+def health():
+    return {"status": "healthy"}
+
+
+@router.get("/projects")
+def list_projects():
+    hidden = ("events", "processed_runs")
+    return [{"id": i, **{k: v for k, v in p.items() if k not in hidden}}
+            for i, p in repository.projects().items()]
+
+
+@router.post("/projects", status_code=201)
+def add_project(body: NewProject):
+    pid = re.sub(r"[^a-z0-9]+", "-", body.name.lower()).strip("-")
+    if not pid or not body.token_env.endswith("_TOKEN"):
+        raise HTTPException(400, "Nom requis ; la variable doit finir par _TOKEN")
+    try:
+        date = now()
+        project = {**body.model_dump(), "platform": CIClient.detect(body.repo_url),
+                   "registered_at": date, "cursor": date,
+                   "processed_runs": [], "events": []}
+        CIClient(project).check()
+        repository.add(pid, project)
+    except Exception as error:
+        raise HTTPException(400, str(error))
+    return {"id": pid, "platform": project["platform"]}
+
+
+@router.delete("/projects/{pid}")
+def delete_project(pid: str):
+    if not repository.delete(pid):
+        raise HTTPException(404, "Projet introuvable")
+    return {"deleted": pid}
+
+
+def all_events():
+    events = [e for p in repository.projects().values() for e in p["events"]]
+    for event in event_store.get_all_events():
+        events.append({**asdict(event), "timestamp": event.timestamp.isoformat()})
+    return sorted(events, key=lambda e: e["timestamp"], reverse=True)
+
+
+@router.get("/events")
+def get_events(project: str = "", severity: str = ""):
+    events = [e for e in all_events()
+              if (not project or e["details"].get("project_id") == project)
+              and (not severity or e["severity"] == severity)]
+    return {"total_events": len(events), "events": events}
+
+
+@router.get("/results")
+def get_results(project: str = "", status: str = ""):
+    runs = [r for r in repository.results()
+            if (not project or r["project_id"] == project) and (not status or r["status"] == status)]
+    return {"total_runs": len(runs), "runs": list(reversed(runs))}
+
+
+@router.get("/events/stats")
+def stats():
+    events = all_events()
+    return {"total_events": len(events),
+            "severity_distribution": Counter(e["severity"] for e in events),
+            "source_distribution": Counter(e["source"] for e in events)}
 
 
 @router.post("/ingest")
 async def ingest(request: Request):
-
     try:
         payload = await request.json()
     except ValueError:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid JSON payload"
-        )
-
+        raise HTTPException(400, "JSON invalide")
     records = payload if isinstance(payload, list) else [payload]
-
-    if not all(isinstance(record, dict) for record in records):
-        raise HTTPException(
-            status_code=400,
-            detail="Each record must be a JSON object"
-        )
-
-    normalized_events = []
-
-    for record in records:
-        events = normalization_service.normalize(record)
-        normalized_events.extend(events)
-
-    event_store.add_events(normalized_events)
-
-    serialized_events = [
-        serialize_event(event)
-        for event in normalized_events
-    ]
-
-    print(
-        f"[AGENT 1] Received: {len(records)} | "
-        f"Normalized: {len(serialized_events)} | "
-        f"Stored: {event_store.get_events_count()}"
-    )
-
-    return {
-        "status": "success",
-        "received": len(records),
-        "normalized": len(serialized_events),
-        "total_stored": event_store.get_events_count(),
-        "events": serialized_events
-    }
-
-
-@router.get("/events")
-async def get_events():
-
-    events = event_store.get_all_events()
-
-    return {
-        "status": "success",
-        "total_events": len(events),
-        "events": [
-            serialize_event(event)
-            for event in events
-        ]
-    }
-
-
-@router.get("/events/stats")
-async def get_event_stats():
-
-    events = event_store.get_all_events()
-
-    severity_distribution = {}
-
-    for event in events:
-        severity_distribution[event.severity] = (
-            severity_distribution.get(event.severity, 0) + 1
-        )
-
-    source_distribution = {}
-
-    for event in events:
-        source_distribution[event.source] = (
-            source_distribution.get(event.source, 0) + 1
-        )
-
-    return {
-        "total_events": len(events),
-        "severity_distribution": severity_distribution,
-        "source_distribution": source_distribution
-    }
+    if not all(isinstance(r, dict) for r in records):
+        raise HTTPException(400, "Chaque élément doit être un objet")
+    events = [e for r in records for e in normalization_service.normalize(r)]
+    event_store.add_events(events)
+    return {"received": len(records), "normalized": len(events)}
