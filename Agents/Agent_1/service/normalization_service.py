@@ -16,7 +16,7 @@ class NormalizationService:
 
         # Windows host metrics
         if (
-            source == "windows_host"
+            source in ("windows_host", "linux_host")
             or metric_type == "host_resource_usage"
         ):
             return self.windows_normalizer.normalize(record)

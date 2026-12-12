@@ -89,7 +89,6 @@ def stats():
             "severity_distribution": Counter(e["severity"] for e in events),
             "source_distribution": Counter(e["source"] for e in events)}
 
-
 @router.post("/ingest")
 async def ingest(request: Request):
     try:
@@ -101,4 +100,6 @@ async def ingest(request: Request):
         raise HTTPException(400, "Chaque élément doit être un objet")
     events = [e for r in records for e in normalization_service.normalize(r)]
     event_store.add_events(events)
-    return {"received": len(records), "normalized": len(events)}
+    print(f"[AGENT 1] Received: {len(records)} | Normalized: {len(events)} | "
+          f"Stored: {len(event_store.get_all_events())}")
+    return {"status": "success", "received": len(records), "normalized": len(events)}

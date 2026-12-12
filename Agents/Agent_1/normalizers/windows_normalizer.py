@@ -1,4 +1,3 @@
-
 from datetime import datetime, timezone
 from models.event import Event
 
@@ -24,6 +23,10 @@ class WindowsNormalizer:
             else:
                 timestamp = datetime.now(timezone.utc)
 
+            # Linux ou Windows ?
+            is_linux = record.get("source") == "linux_host"
+            host_os = "Linux" if is_linux else "Windows"
+
             # 3. Récupérer les métriques
             cpu_percent = record.get("cpu_percent")
             memory_percent = record.get("memory_percent")
@@ -33,17 +36,17 @@ class WindowsNormalizer:
 
             # 4. Construire le message
             message = (
-                "Windows host resource metrics collected. "
+                f"{host_os} host resource metrics collected. "
                 f"CPU: {cpu_percent}%, "
                 f"Memory: {memory_percent}%."
             )
 
             # 5. Construire l'événement standard
             event = Event(
-                id=f"windows-host-{int(timestamp.timestamp() * 1000000)}",
+                id=f"{host_os.lower()}-host-{int(timestamp.timestamp() * 1000000)}",
 
                 timestamp=timestamp,
-                source="WINDOWS",
+                source=host_os.upper(),
                 component="HOST",
                 environment="unknown",
                 event_type="HOST_RESOURCE_USAGE",
