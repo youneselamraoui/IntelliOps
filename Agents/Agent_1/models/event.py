@@ -1,4 +1,3 @@
-
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -17,6 +16,10 @@ class Event:
     status: str
 
     details: dict[str, Any] = field(default_factory=dict)
+
+    # Renseignés par le collecteur (sessions de monitoring et multi-projets)
+    project_id: str | None = None
+    session_id: str | None = None
     
 def to_dict(self) -> dict[str, Any]:
     return {

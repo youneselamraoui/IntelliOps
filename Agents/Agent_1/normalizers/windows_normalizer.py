@@ -43,7 +43,7 @@ class WindowsNormalizer:
 
             # 5. Construire l'événement standard
             event = Event(
-                id=f"{host_os.lower()}-host-{int(timestamp.timestamp() * 1000000)}",
+                id=record.get("event_id") or f"{host_os.lower()}-host-{int(timestamp.timestamp() * 1000000)}",
 
                 timestamp=timestamp,
                 source=host_os.upper(),
@@ -53,6 +53,8 @@ class WindowsNormalizer:
                 severity="INFO",
                 message=message,
                 status="NEW",
+                project_id=record.get("project_id"),
+                session_id=record.get("session_id"),
 
                 details={
                     "cpu_percent": cpu_percent,

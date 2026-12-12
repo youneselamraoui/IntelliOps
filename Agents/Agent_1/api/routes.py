@@ -1,11 +1,13 @@
 import re
 from collections import Counter
 from dataclasses import asdict
-
-from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
-
 from service.ci_client import CIClient
+from dataclasses import asdict
+import os
+import secrets
+from fastapi import APIRouter, Request, HTTPException, Header
+from service.normalization_service import NormalizationService
 from service.event_store import EventStore
 from service.normalization_service import NormalizationService
 from service.scheduler import now
@@ -13,8 +15,11 @@ from storage import repository
 
 router = APIRouter()
 normalization_service = NormalizationService()
-event_store = EventStore()  # /ingest : en mémoire, à traiter plus tard
+event_store = EventStore()
+COLLECTOR_TOKEN = os.getenv("COLLECTOR_TOKEN")
 
+if not COLLECTOR_TOKEN:
+    raise RuntimeError("COLLECTOR_TOKEN is not configured")
 
 class NewProject(BaseModel):
     name: str
@@ -34,6 +39,18 @@ def list_projects():
     hidden = ("events", "processed_runs")
     return [{"id": i, **{k: v for k, v in p.items() if k not in hidden}}
             for i, p in repository.projects().items()]
+@router.post("/ingest")
+async def ingest(
+    request: Request,
+    collector_token: str = Header(None, alias="X-Collector-Token")
+):
+    if not collector_token or not secrets.compare_digest(
+        collector_token, COLLECTOR_TOKEN
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or missing collector token"
+        )
 
 
 @router.post("/projects", status_code=201)

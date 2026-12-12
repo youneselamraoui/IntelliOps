@@ -202,7 +202,7 @@ class DockerNormalizer:
 
             # 4. Construire l'événement
             event = Event(
-                id=(
+                id=record.get("event_id") or (
                     f"docker-log-{container_id[:12]}-"
                     f"{int(timestamp.timestamp() * 1000000)}"
                 ),
@@ -215,6 +215,8 @@ class DockerNormalizer:
                 severity=severity,
                 message=log_message,
                 status="NEW",
+                project_id=record.get("project_id"),
+                session_id=record.get("session_id"),
 
                 details={
                     "container_id": container_id,
@@ -265,7 +267,7 @@ class DockerNormalizer:
 
             # 4. Construire l'événement standard
             event = Event(
-                id=(
+                id=record.get("event_id") or (
                     f"docker-metric-{container_id[:12]}-"
                     f"{int(timestamp.timestamp() * 1000000)}"
                 ),
@@ -278,6 +280,8 @@ class DockerNormalizer:
                 severity="INFO",
                 message=message,
                 status="NEW",
+                project_id=record.get("project_id"),
+                session_id=record.get("session_id"),
 
                 details={
                     "container_id": container_id,
