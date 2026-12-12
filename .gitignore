@@ -62,3 +62,5 @@ __pycache__/
 
 # Tests
 .pytest_cache/
+reports/infrastructure/ansible/secrets.yml
+infrastructure/ansible/secrets.yml.bak
