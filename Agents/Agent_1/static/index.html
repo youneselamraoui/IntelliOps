@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IntelliOps Agent 1</title>
+<style>
+:root{color-scheme:light dark;--line:#8886;--bad:#c62835}
+body{font:15px system-ui,sans-serif;max-width:1000px;margin:auto;padding:16px}
+input,select,button{font:inherit;padding:6px;margin:0 4px 6px 0}
+table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}.high,.critical{color:var(--bad)}pre{white-space:pre-wrap;font-size:12px}
+</style>
+<h1>Agent 1</h1>
+<h2>Projets</h2>
+<input id="name" placeholder="Nom"><input id="url" placeholder="URL du dépôt" size="35">
+<input id="token" placeholder="Variable (ex. P1_TOKEN)"><input id="branches" placeholder="Branches : main,develop">
+<input id="sonar" placeholder="Clé SonarQube (facultatif)">
+<button id="add">Ajouter le projet</button><p id="msg" role="status"></p>
+<div class="scroll"><table id="projects"></table></div>
+<h2>Événements</h2><p><a href="/results" target="_blank">Résultats détaillés (JSON)</a></p><p id="stats"></p>
+<select id="project"><option value="">Tous les projets</option></select>
+<select id="severity"><option value="">Toutes les sévérités</option><option>high</option><option>info</option></select>
+<div class="scroll"><table id="events"></table></div>
+<script>
+const $ = id => document.getElementById(id);
+const el = (tag, text, parent) => { const e = document.createElement(tag); e.textContent = text ?? ""; parent?.append(e); return e; };
+const open = new Set();
+async function api(path, options) {
+  const r = await fetch(path, options), body = await r.json();
+  if (!r.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Requête refusée");
+  return body;
+}
+async function refresh() {
+  const projects = await api("/projects"), selected = $("project").value;
+  $("projects").replaceChildren(); $("project").length = 1;
+  for (const p of projects) {
+    const row = el("tr", "", $("projects"));
+    [p.name, p.platform, p.last_check || "En attente", p.last_error || "OK"].forEach(v => el("td", v, row));
+    el("button", "Supprimer", el("td", "", row)).onclick = async () => { await api("/projects/" + p.id, {method: "DELETE"}); refresh(); };
+    $("project").add(new Option(p.name, p.id));
+  }
+  $("project").value = selected;
+  const s = await api("/events/stats");
+  $("stats").textContent = `Total : ${s.total_events}, en échec : ${s.severity_distribution.high || 0}`;
+  const q = new URLSearchParams({project: $("project").value, severity: $("severity").value});
+  const {events} = await api("/events?" + q);
+  $("events").replaceChildren();
+  if (!events.length) el("td", "Aucun événement. Lancez un pipeline après l’ajout du projet.", el("tr", "", $("events")));
+  for (const e of events.slice(0, 100)) {
+    const row = el("tr", "", $("events"));
+    el("td", new Date(e.timestamp).toLocaleString("fr"), row);
+    el("td", `${e.details.project_id || e.source} ${e.details.branch || ""}`, row);
+    const cell = el("td", "", row); el("div", `${e.message} (${e.event_type})`, cell).className = e.severity;
+    if (e.details.error_lines?.length) {
+      const d = el("details", "", cell); el("summary", "Voir les erreurs", d); el("pre", e.details.error_lines.join("\n"), d);
+      d.open = open.has(e.id); d.ontoggle = () => d.open ? open.add(e.id) : open.delete(e.id);
+    }
+    if (e.details.url?.startsWith("http")) { const a = el("a", "Ouvrir le job", cell); a.href = e.details.url; a.target = "_blank"; a.rel = "noopener"; }
+  }
+}
+$("add").onclick = async () => {
+  try {
+    await api("/projects", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({
+      name: $("name").value, sonar_key: $("sonar").value.trim(), repo_url: $("url").value.trim(), token_env: $("token").value.trim(),
+      branches: $("branches").value.split(",").map(b => b.trim()).filter(Boolean)})});
+    $("msg").textContent = "Projet ajouté"; refresh();
+  } catch (error) { $("msg").textContent = error.message; }
+};
+$("project").onchange = $("severity").onchange = refresh;
+refresh(); setInterval(refresh, 30000);
+</script>

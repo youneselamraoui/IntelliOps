@@ -1,0 +1,388 @@
+{
+  "projects": {
+    "ministatus-docker": {
+      "name": "ministatus-docker",
+      "repo_url": "https://github.com/youneselamraoui/ministatus-docker",
+      "token_env": "P1_TOKEN",
+      "branches": [],
+      "platform": "github",
+      "registered_at": "2026-12-08T20:19:58Z",
+      "cursor": "2026-12-12T02:52:10Z",
+      "processed_runs": [
+        "48152598010:1",
+        "48153616869:1",
+        "48263673127:1",
+        "48263559803:1",
+        "48263560158:1",
+        "48417817268:1",
+        "48425531426:1",
+        "48427080220:1",
+        "48428042893:1",
+        "48921185310:1"
+      ],
+      "events": [
+        {
+          "id": "ministatus-docker-job-147783388774",
+          "timestamp": "2026-12-08T20:20:41Z",
+          "source": "github",
+          "component": "build-scan",
+          "environment": "ci",
+          "event_type": "build_failure",
+          "severity": "high",
+          "message": "Job build-scan : échec",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48152598010,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48152598010/job/147783388774",
+            "error_lines": [
+              "2026-12-08T20:20:32.5969576Z   failure-threshold: warning",
+              "2026-12-08T20:20:32.6107788Z ##[command]/usr/bin/docker run --name cbf2ee78d4a96b46746afa7420528fb93a25c_e091e3 --label 6cbf2e --workdir /github/workspace --rm -e \"IMAGE\" -e \"INPUT_DOCKERFILE\" -e \"INPUT_FAILURE-THRESHOLD\" -e \"INPUT_CONFIG\" -e \"INPUT_RECURSIVE\" -e \"INPUT_OUTPUT-FILE\" -e \"INPUT_NO-COLOR\" -e \"INPUT_NO-FAIL\" -e \"INPUT_VERBOSE\" -e \"INPUT_FORMAT\" -e \"INPUT_OVERRIDE-ERROR\" -e \"INPUT_OVER",
+              "2026-12-08T20:20:39.2154522Z test_app (unittest.loader._FailedTest.test_app) ... ERROR",
+              "2026-12-08T20:20:39.2161013Z ERROR: test_app (unittest.loader._FailedTest.test_app)",
+              "2026-12-08T20:20:39.2162827Z ImportError: Failed to import test module: test_app",
+              "2026-12-08T20:20:39.2171409Z SyntaxError: unterminated string literal (detected at line 9)",
+              "2026-12-08T20:20:39.2173604Z FAILED (errors=1)",
+              "2026-12-08T20:20:39.2933630Z ##[error]Process completed with exit code 1.",
+              "2026-12-08T20:20:39.3001472Z for s in CRITICAL HIGH MEDIUM; do",
+              "2026-12-08T20:20:39.3089600Z jq: error: Could not open file trivy-report.json: No such file or directory",
+              "2026-12-08T20:20:39.3093507Z ##[error]Process completed with exit code 2."
+            ]
+          }
+        },
+        {
+          "id": "ministatus-docker-job-147786970078",
+          "timestamp": "2026-12-08T20:25:54Z",
+          "source": "github",
+          "component": "build-scan",
+          "environment": "ci",
+          "event_type": "build_failure",
+          "severity": "high",
+          "message": "Job build-scan : échec",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48153616869,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48153616869/job/147786970078",
+            "error_lines": [
+              "2026-12-08T20:25:45.1664280Z   failure-threshold: warning",
+              "2026-12-08T20:25:45.1801959Z ##[command]/usr/bin/docker run --name b862e549e3cc13bbbf464a933664fd64269d97_9266b4 --label b862e5 --workdir /github/workspace --rm -e \"IMAGE\" -e \"INPUT_DOCKERFILE\" -e \"INPUT_FAILURE-THRESHOLD\" -e \"INPUT_CONFIG\" -e \"INPUT_RECURSIVE\" -e \"INPUT_OUTPUT-FILE\" -e \"INPUT_NO-COLOR\" -e \"INPUT_NO-FAIL\" -e \"INPUT_VERBOSE\" -e \"INPUT_FORMAT\" -e \"INPUT_OVERRIDE-ERROR\" -e \"INPUT_OVE",
+              "2026-12-08T20:25:51.6508109Z test_app (unittest.loader._FailedTest.test_app) ... ERROR",
+              "2026-12-08T20:25:51.6509571Z ERROR: test_app (unittest.loader._FailedTest.test_app)",
+              "2026-12-08T20:25:51.6510669Z ImportError: Failed to import test module: test_app",
+              "2026-12-08T20:25:51.6516012Z SyntaxError: unterminated string literal (detected at line 9)",
+              "2026-12-08T20:25:51.6517078Z FAILED (errors=1)",
+              "2026-12-08T20:25:51.7400063Z ##[error]Process completed with exit code 1.",
+              "2026-12-08T20:25:51.7461788Z for s in CRITICAL HIGH MEDIUM; do",
+              "2026-12-08T20:25:51.7577648Z jq: error: Could not open file trivy-report.json: No such file or directory",
+              "2026-12-08T20:25:51.7583349Z ##[error]Process completed with exit code 2."
+            ]
+          }
+        },
+        {
+          "id": "ministatus-docker-job-148163559806",
+          "timestamp": "2026-12-09T08:44:23Z",
+          "source": "github",
+          "component": "build-scan",
+          "environment": "ci",
+          "event_type": "build_failure",
+          "severity": "high",
+          "message": "Job build-scan : échec",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "dependabot/docker/python-3.13-slim",
+            "run_id": 48263673127,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48263673127/job/148163559806",
+            "error_lines": [
+              "2026-12-09T08:44:13.2246894Z   failure-threshold: warning",
+              "2026-12-09T08:44:13.2360261Z ##[command]/usr/bin/docker run --name ff78467f6f148ef4aa8b1bf8ba3252ef2bd_b6caff --label 826ff7 --workdir /github/workspace --rm -e \"IMAGE\" -e \"INPUT_DOCKERFILE\" -e \"INPUT_FAILURE-THRESHOLD\" -e \"INPUT_CONFIG\" -e \"INPUT_RECURSIVE\" -e \"INPUT_OUTPUT-FILE\" -e \"INPUT_NO-COLOR\" -e \"INPUT_NO-FAIL\" -e \"INPUT_VERBOSE\" -e \"INPUT_FORMAT\" -e \"INPUT_OVERRIDE-ERROR\" -e \"INPUT_OVERRI",
+              "2026-12-09T08:44:19.8639072Z test_app (unittest.loader._FailedTest.test_app) ... ERROR",
+              "2026-12-09T08:44:19.8639826Z ERROR: test_app (unittest.loader._FailedTest.test_app)",
+              "2026-12-09T08:44:19.8640482Z ImportError: Failed to import test module: test_app",
+              "2026-12-09T08:44:19.8643551Z SyntaxError: unterminated string literal (detected at line 9)",
+              "2026-12-09T08:44:19.8646346Z FAILED (errors=1)",
+              "2026-12-09T08:44:19.9455763Z ##[error]Process completed with exit code 1.",
+              "2026-12-09T08:44:19.9508076Z for s in CRITICAL HIGH MEDIUM; do",
+              "2026-12-09T08:44:19.9604469Z jq: error: Could not open file trivy-report.json: No such file or directory",
+              "2026-12-09T08:44:19.9609320Z ##[error]Process completed with exit code 2."
+            ]
+          }
+        },
+        {
+          "id": "ministatus-docker-job-148163181976",
+          "timestamp": "2026-12-09T08:44:08Z",
+          "source": "github",
+          "component": "Dependabot",
+          "environment": "ci",
+          "event_type": "other_success",
+          "severity": "info",
+          "message": "Job Dependabot : réussi",
+          "status": "closed",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48263559803,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48263559803/job/148163181976",
+            "error_lines": []
+          }
+        },
+        {
+          "id": "ministatus-docker-job-148163182210",
+          "timestamp": "2026-12-09T08:43:58Z",
+          "source": "github",
+          "component": "Dependabot",
+          "environment": "ci",
+          "event_type": "other_success",
+          "severity": "info",
+          "message": "Job Dependabot : réussi",
+          "status": "closed",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48263560158,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48263560158/job/148163182210",
+            "error_lines": []
+          }
+        },
+        {
+          "id": "ministatus-docker-job-148710599742",
+          "timestamp": "2026-12-09T22:14:38Z",
+          "source": "github",
+          "component": "build-scan",
+          "environment": "ci",
+          "event_type": "build_success",
+          "severity": "info",
+          "message": "Job build-scan : réussi",
+          "status": "closed",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48417817268,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48417817268/job/148710599742",
+            "error_lines": []
+          }
+        },
+        {
+          "id": "ministatus-docker-job-148737999705",
+          "timestamp": "2026-12-09T22:58:45Z",
+          "source": "github",
+          "component": "build-scan",
+          "environment": "ci",
+          "event_type": "owasp_zap_failure",
+          "severity": "high",
+          "message": "Job build-scan : échec (étape : Demarrer l'application pour ZAP)",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48425531426,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48425531426/job/148737999705",
+            "error_lines": [
+              "severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL",
+              "set_env_var_if_provided \"TRIVY_SEVERITY\" \"$INPUT_SEVERITY\" \"UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL\"",
+              "INPUT_SEVERITY: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL",
+              "severity: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL",
+              "set_env_var_if_provided \"TRIVY_SEVERITY\" \"$INPUT_SEVERITY\" \"UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL\"",
+              "INPUT_SEVERITY: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL",
+              "for s in CRITICAL HIGH MEDIUM; do",
+              "##[error]Process completed with exit code 1."
+            ]
+          }
+        },
+        {
+          "id": "ministatus-docker-trivy-48425531426",
+          "timestamp": "2026-12-09T22:58:59Z",
+          "source": "trivy",
+          "component": "ministatus:ci",
+          "environment": "ci",
+          "event_type": "trivy_vulnerabilities",
+          "severity": "high",
+          "message": "Trivy : 0 critiques, 56 élevées",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48425531426,
+            "error_lines": [
+              "CVE-2026-76642 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78408 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78409 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78410 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-54369 libacl1 2.3.2-2+b1 -> pas de correctif",
+              "CVE-2026-76642 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78408 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78409 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78410 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-136270 libc-bin 2.41-12+deb13u5 -> 2.41-12+deb13u6"
+            ]
+          }
+        },
+        {
+          "id": "ministatus-docker-job-148743452059",
+          "timestamp": "2026-12-09T23:09:55Z",
+          "source": "github",
+          "component": "build-scan",
+          "environment": "ci",
+          "event_type": "owasp_zap_failure",
+          "severity": "high",
+          "message": "Job build-scan : échec (étape : Scan OWASP ZAP (baseline))",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48427080220,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48427080220/job/148743452059",
+            "error_lines": [
+              "Create Artifact Container - Error is not retryable",
+              "##[error]Create Artifact Container failed: The artifact name zap-reports is not valid. Request URL https://pipelinesghubeus12.actions.githubusercontent.com/dK5SWn1IyI52vx5SLRPbDLrhPJjo59aKttbnUTFRiXH7fvq5Or/_apis/pipelines/workflows/48427080220/artifacts?api-version=6.0-preview"
+            ]
+          }
+        },
+        {
+          "id": "ministatus-docker-trivy-48427080220",
+          "timestamp": "2026-12-09T23:11:00Z",
+          "source": "trivy",
+          "component": "ministatus:ci",
+          "environment": "ci",
+          "event_type": "trivy_vulnerabilities",
+          "severity": "high",
+          "message": "Trivy : 0 critiques, 56 élevées",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48427080220,
+            "error_lines": [
+              "CVE-2026-76642 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78408 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78409 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78410 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-54369 libacl1 2.3.2-2+b1 -> pas de correctif",
+              "CVE-2026-76642 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78408 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78409 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78410 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-136270 libc-bin 2.41-12+deb13u5 -> 2.41-12+deb13u6"
+            ]
+          }
+        },
+        {
+          "id": "ministatus-docker-job-148746864773",
+          "timestamp": "2026-12-09T23:15:49Z",
+          "source": "github",
+          "component": "build-scan",
+          "environment": "ci",
+          "event_type": "build_success",
+          "severity": "info",
+          "message": "Job build-scan : réussi",
+          "status": "closed",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48428042893,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48428042893/job/148746864773",
+            "error_lines": []
+          }
+        },
+        {
+          "id": "ministatus-docker-trivy-48428042893",
+          "timestamp": "2026-12-09T23:16:55Z",
+          "source": "trivy",
+          "component": "ministatus:ci",
+          "environment": "ci",
+          "event_type": "trivy_vulnerabilities",
+          "severity": "high",
+          "message": "Trivy : 0 critiques, 56 élevées",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48428042893,
+            "error_lines": [
+              "CVE-2026-76642 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78408 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78409 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78410 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-54369 libacl1 2.3.2-2+b1 -> pas de correctif",
+              "CVE-2026-76642 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78408 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78409 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78410 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-136270 libc-bin 2.41-12+deb13u5 -> 2.41-12+deb13u6"
+            ]
+          }
+        },
+        {
+          "id": "ministatus-docker-job-150460515015",
+          "timestamp": "2026-12-12T02:50:41Z",
+          "source": "github",
+          "component": "build-scan",
+          "environment": "ci",
+          "event_type": "build_success",
+          "severity": "info",
+          "message": "Job build-scan : réussi",
+          "status": "closed",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48921185310,
+            "url": "https://github.com/youneselamraoui/ministatus-docker/actions/runs/48921185310/job/150460515015",
+            "error_lines": []
+          }
+        },
+        {
+          "id": "ministatus-docker-trivy-48921185310",
+          "timestamp": "2026-12-12T02:51:21Z",
+          "source": "trivy",
+          "component": "ministatus:ci",
+          "environment": "ci",
+          "event_type": "trivy_vulnerabilities",
+          "severity": "high",
+          "message": "Trivy : 0 critiques, 56 élevées",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48921185310,
+            "error_lines": [
+              "CVE-2026-76642 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78408 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78409 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78410 bsdutils 1:2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-54369 libacl1 2.3.2-2+b1 -> pas de correctif",
+              "CVE-2026-76642 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78408 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78409 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-78410 libblkid1 2.41.5-0+deb13u1 -> pas de correctif",
+              "CVE-2026-136270 libc-bin 2.41-12+deb13u5 -> 2.41-12+deb13u6"
+            ]
+          }
+        },
+        {
+          "id": "ministatus-docker-zap-48921185310",
+          "timestamp": "2026-12-12T02:51:25Z",
+          "source": "owasp_zap",
+          "component": "http://localhost:5000",
+          "environment": "ci",
+          "event_type": "owasp_zap_alerts",
+          "severity": "medium",
+          "message": "ZAP : 0 élevées, 1 moyennes",
+          "status": "open",
+          "details": {
+            "project_id": "ministatus-docker",
+            "branch": "main",
+            "run_id": 48921185310,
+            "error_lines": [
+              "MEDIUM : Content Security Policy (CSP) Header Not Set (1 URL)"
+            ]
+          }
+        }
+      ],
+      "last_check": "2026-12-12T02:52:10Z",
+      "last_error": null
+    }
+  }
+}

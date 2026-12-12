@@ -10,6 +10,13 @@ from normalizers.trivy_normalizer import TrivyNormalizer
 from state.pipeline_state import PipelineState
 from state.trivy_state import TrivyState
 from docker_config import get_docker_config
+from collectors.github_collector import GitHubCollector
+from normalizers.github_normalizer import GitHubNormalizer
+from state.github_state import GitHubState
+from collectors.zap_collector import ZapCollector
+from normalizers.zap_normalizer import ZapNormalizer
+from state.zap_state import ZapState
+from collectors.zap_gitlab_collector import ZapGitLabCollector
 from collectors.sonarqube_collector import SonarQubeCollector
 from normalizers.sonarqube_normalizer import SonarQubeNormalizer
 from state.sonarqube_state import SonarQubeState
@@ -31,6 +38,19 @@ class ExtractionService:
         self.trivy_normalizer = TrivyNormalizer()
         self.trivy_state = TrivyState()
         self.docker_config = get_docker_config()
+                # Composants GitHub (activés seulement si la configuration existe)
+        self.github_enabled = all(
+            os.getenv(name)
+            for name in ("GITHUB_TOKEN", "GITHUB_OWNER", "GITHUB_REPO")
+        )
+
+        if self.github_enabled:
+            self.github_collector = GitHubCollector()
+            self.github_normalizer = GitHubNormalizer()
+            self.github_state = GitHubState()
+            self.zap_collector = ZapCollector()
+            self.zap_normalizer = ZapNormalizer()
+            self.zap_state = ZapState()
         # Composants SonarQube
         self.sonarqube_normalizer = SonarQubeNormalizer()
         self.sonarqube_state = SonarQubeState()
@@ -40,6 +60,13 @@ class ExtractionService:
         # self.prometheus_normalizer = PrometheusNormalizer()
         # self.prometheus_clients = load_prometheus_clients()
 
+                # OWASP ZAP via GitLab CI (utilise la configuration GitLab)
+        self.zap_gitlab_collector = ZapGitLabCollector()
+
+        if not self.github_enabled:
+            self.zap_normalizer = ZapNormalizer()
+            self.zap_state = ZapState()    
+
     def extract(self):
         # Liste commune pour toutes les sources
         events = []
@@ -47,10 +74,27 @@ class ExtractionService:
         # Extraction GitLab
         gitlab_events = self.extract_gitlab()
         events.extend(gitlab_events)
-        
+
         # Extraction Trivy
         trivy_events = self.extract_trivy()
         events.extend(trivy_events)
+
+                # Extraction GitHub Actions
+        github_events = self.extract_github()
+        events.extend(github_events)
+
+        # Extraction Trivy via les artifacts GitHub
+        github_trivy_events = self.extract_trivy_github()
+        events.extend(github_trivy_events)
+
+        # Extraction OWASP ZAP (détection automatique dans GitHub Actions)
+        zap_events = self.extract_zap()
+        events.extend(zap_events)
+
+        # Extraction OWASP ZAP (détection automatique dans GitLab CI)
+        zap_gitlab_events = self.extract_zap_gitlab()
+        events.extend(zap_gitlab_events)
+        
         file_events = self.extract_trivy_file()
         events.extend(file_events)
         docker_events = self.extract_trivy_docker()
@@ -89,6 +133,262 @@ class ExtractionService:
             )
 
         return events
+    
+    def extract_github(self):
+
+        if not self.github_enabled:
+            return []
+
+        events = []
+        repository = self.github_collector.project_id
+
+        try:
+            runs = self.github_collector.collect()
+        except requests.exceptions.RequestException as error:
+            print(f"Unable to collect GitHub workflow runs: {error}")
+            return []
+
+        for run in runs:
+            run_id = run["id"]
+
+            # Un run non terminé n'a pas encore de résultat définitif
+            if run.get("status") != "completed":
+                continue
+
+            run_status = run.get("conclusion") or run["status"]
+
+            if self.github_state.is_processed(
+                repository, run_id, run_status
+            ):
+                continue
+
+            try:
+                # Jobs et logs récupérés seulement pour les nouveaux runs
+                run = self.github_collector.enrich_run(run)
+            except requests.exceptions.RequestException as error:
+                # Le run sera retenté à la prochaine exécution
+                print(f"Unable to enrich GitHub run {run_id}: {error}")
+                continue
+
+            events.extend(self.github_normalizer.normalize(run))
+
+            self.github_state.mark_as_processed(
+                repository, run_id, run_status
+            )
+
+        return events
+
+    def extract_zap(self):
+
+        if not self.github_enabled:
+            return []
+
+        events = []
+        repository = self.zap_collector.project_id
+        inspected = 0
+        zap_found_count = 0
+
+        try:
+            runs = self.zap_collector.collect()
+        except requests.exceptions.RequestException as error:
+            print(f"Unable to collect GitHub runs for ZAP: {error}")
+            return []
+
+        for run in runs:
+            run_id = run["id"]
+
+            # Un run non terminé n'a pas encore de résultat définitif
+            if run.get("status") != "completed":
+                continue
+
+            run_status = run.get("conclusion") or run["status"]
+
+            if self.zap_state.is_processed(repository, run_id, run_status):
+                continue
+
+            try:
+                result = self.zap_collector.inspect_run(run)
+            except requests.exceptions.RequestException as error:
+                # Le run sera retenté à la prochaine exécution
+                print(f"Unable to inspect GitHub run {run_id} for ZAP: {error}")
+                continue
+
+            inspected += 1
+
+            if result is None:
+                # Pas de ZAP dans ce run : ne plus l'interroger
+                self.zap_state.mark_as_processed(
+                    repository, run_id, run_status, zap_found=False
+                )
+                continue
+
+            zap_found_count += 1
+            events.extend(self.zap_normalizer.normalize(result))
+
+            self.zap_state.mark_as_processed(
+                repository, run_id, run_status, zap_found=True
+            )
+
+        if inspected and not zap_found_count:
+            print(
+                f"No OWASP ZAP scan detected in {inspected} GitHub run(s) "
+                f"of {repository}."
+            )
+
+        return events
+
+    
+    def extract_zap_gitlab(self):
+
+        events = []
+        repository = self.zap_gitlab_collector.project_id
+        inspected = 0
+        zap_found_count = 0
+
+        try:
+            pipelines = self.zap_gitlab_collector.collect()
+        except requests.exceptions.RequestException as error:
+            print(f"Unable to collect GitLab pipelines for ZAP: {error}")
+            return []
+
+        for pipeline in pipelines:
+            pipeline_id = pipeline["id"]
+
+            # Un pipeline non terminé n'a pas encore de résultat définitif
+            if not self.zap_gitlab_collector.is_finished(pipeline):
+                continue
+
+            pipeline_status = pipeline["status"]
+
+            if self.zap_state.is_processed(
+                repository, pipeline_id, pipeline_status
+            ):
+                continue
+
+            try:
+                result = self.zap_gitlab_collector.inspect_pipeline(pipeline)
+            except requests.exceptions.RequestException as error:
+                # Le pipeline sera retenté à la prochaine exécution
+                print(
+                    f"Unable to inspect GitLab pipeline {pipeline_id} "
+                    f"for ZAP: {error}"
+                )
+                continue
+
+            inspected += 1
+
+            if result is None:
+                # Pas de ZAP dans ce pipeline : ne plus l'interroger
+                self.zap_state.mark_as_processed(
+                    repository, pipeline_id, pipeline_status,
+                    zap_found=False
+                )
+                continue
+
+            zap_found_count += 1
+            events.extend(self.zap_normalizer.normalize(result))
+
+            self.zap_state.mark_as_processed(
+                repository, pipeline_id, pipeline_status, zap_found=True
+            )
+
+        if inspected and not zap_found_count:
+            print(
+                f"No OWASP ZAP scan detected in {inspected} GitLab "
+                f"pipeline(s) of {repository}."
+            )
+
+        return events
+    
+    def extract_trivy_github(self):
+
+        # Activé uniquement si le workflow Trivy est indiqué (ex. trivy.yml)
+        workflow = os.getenv("TRIVY_GITHUB_WORKFLOW")
+
+        if not self.github_enabled or not workflow:
+            return []
+
+        owner = os.getenv("GITHUB_OWNER")
+        repo = os.getenv("GITHUB_REPO")
+        project_id = f"{owner}/{repo}"
+        artifact_name = os.getenv(
+            "TRIVY_GITHUB_ARTIFACT_NAME", "trivy-report"
+        )
+        environment = os.getenv("TRIVY_ENVIRONMENT", "unknown")
+
+        last_seen_run_id = self.trivy_state.get_last_seen_job_id(project_id)
+        pending_run_ids = list(self.trivy_state.get_pending_jobs(project_id))
+
+        try:
+            ready_runs, still_pending, max_seen_run_id = (
+                self.trivy_collector.discover_github_runs(
+                    owner=owner,
+                    repo=repo,
+                    last_seen_run_id=last_seen_run_id,
+                    pending_run_ids=pending_run_ids,
+                    workflow=workflow
+                )
+            )
+        except requests.exceptions.RequestException as error:
+            print(f"Unable to discover GitHub Trivy runs: {error}")
+            return []
+
+        # Mettre à jour la liste des runs à suivre
+        active_run_ids = set(still_pending) | {
+            str(run["id"]) for run in ready_runs
+        }
+
+        for run_id in pending_run_ids:
+            if str(run_id) not in active_run_ids:
+                self.trivy_state.remove_pending(project_id, run_id)
+
+        for run_id in still_pending:
+            self.trivy_state.add_pending(project_id, run_id)
+
+        for run in ready_runs:
+            self.trivy_state.add_pending(project_id, run["id"])
+
+        self.trivy_state.update_watermark(project_id, max_seen_run_id)
+
+        events = []
+
+        for run in ready_runs:
+            run_id = str(run["id"])
+
+            if self.trivy_state.is_processed(project_id, run_id):
+                self.trivy_state.remove_pending(project_id, run_id)
+                continue
+
+            try:
+                report = self.trivy_collector.collect_from_github(
+                    owner=owner,
+                    repo=repo,
+                    run_id=run_id,
+                    artifact_name=artifact_name
+                )
+
+                events.extend(
+                    self.trivy_normalizer.normalize(
+                        report, environment=environment
+                    )
+                )
+
+                self.trivy_state.mark_as_processed(project_id, run_id)
+
+            except requests.exceptions.RequestException as error:
+                # Le run reste en attente pour une prochaine tentative
+                print(
+                    f"Unable to download Trivy report for run {run_id}: "
+                    f"{error}"
+                )
+
+            except (FileNotFoundError, ValueError) as error:
+                # Artifact absent, expiré ou invalide : inutile de réessayer
+                print(f"No usable Trivy report for run {run_id}: {error}")
+                self.trivy_state.mark_as_processed(project_id, run_id)
+
+        return events
+    
     
     def extract_trivy(self):
         # 1. Récupérer la configuration depuis .env    
